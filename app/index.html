@@ -186,6 +186,24 @@ button.say{width:44px;height:44px;border-radius:99px;padding:0;display:grid;plac
 .drow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;font-weight:400;padding:10px 12px}
 .drow .h{font-family:var(--font-han);font-size:1.5rem;line-height:1.1}
 .drow .m{display:grid;gap:2px;min-width:0}.drow .m b{font-weight:600}.drow .m span{font-size:.85rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* dịch họ tên tiếng Việt */
+#dname:empty{display:none}
+.nmcard{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0 8px;display:grid;gap:12px;background:var(--accent-soft)}
+.nm-top{display:grid;justify-items:center;gap:2px;text-align:center}
+.nm-han{font-family:var(--font-han);font-size:2.6rem;font-weight:700;line-height:1.15;letter-spacing:.04em}
+.nm-py{display:flex;align-items:center;gap:8px;font-size:1.15rem;font-weight:600;color:var(--accent);flex-wrap:wrap;justify-content:center}
+.nm-py button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:4px 10px;font-size:.8rem;font-weight:600;color:var(--ink)}
+.nm-syls{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.nmc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:4px;justify-items:center;text-align:center;align-content:start}
+.nmc small{color:var(--muted);font-weight:600}
+.nmc .ch{font-family:var(--font-han);font-size:2rem;line-height:1.1;border:0;background:none;padding:0;color:var(--ink);font-weight:700}
+.nmc .ch:hover{color:var(--accent)}
+.nmc .p{font-weight:600;color:var(--accent)}
+.nmc em{font-style:normal;font-size:.8rem;color:var(--muted)}
+.nm-alts{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:4px}
+.nm-alts button{font-family:var(--font-han);font-size:1.05rem;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:2px 7px;color:var(--ink);font-weight:400}
+.nm-alts button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--bg)}
+.nm-alts span{flex-basis:100%;font-size:.72rem;color:var(--muted)}
 .lvb{font-size:.72rem;font-weight:700;border-radius:99px;padding:3px 8px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
 .wd-head{justify-items:center;text-align:center}
 .wd-han{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
@@ -724,6 +742,8 @@ nav.tabs button[aria-current="true"] .ic{background:transparent}
       <span class="eyebrow">Từ điển Trung – Việt · hơn 120.000 từ</span>
       <h2>Tra từ</h2>
       <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg><input id="dq" type="search" placeholder="Chữ Hán, pinyin, tiếng Việt, Hán Việt hoặc English" aria-label="Tra từ" autocomplete="off"></label>
+      <p class="hint" id="dq-tip" style="margin:6px 2px 0">Mẹo: gõ họ tên tiếng Việt (ví dụ Nguyễn Văn An) để xem tên tiếng Trung.</p>
+      <div id="dname"></div>
       <div class="dres" id="dres"></div>
     </div>
     <div class="seg dict-tabs" id="dict-tabs" role="tablist"><button data-dt="tp">Chủ đề</button><button data-dt="ext">Từ ghép</button><button data-dt="char">Chữ Hán</button></div>
@@ -2183,15 +2203,73 @@ function lookup(q){
   }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 40).map(x => x[1]);
 }
+// --- Dịch họ tên tiếng Việt sang tiếng Trung (theo âm Hán Việt). Dữ liệu: data/names.json (build/names.py)
+// sur = họ, giv = tên đệm + tên, hv = dự phòng (chữ HSK cùng âm Hán Việt). Mỗi phương án: [chữ, pinyin, nghĩa Việt, nghĩa Anh]
+let NAMES = null, NAMES_P = null, NAMES_U = null, nameSel = [], nameQ = "";
+const namesLoad = () => NAMES_P ||= fetch("data/names.json").then(r => r.json()).then(j => {
+  NAMES = j; NAMES_U = {}; // khoá không dấu -> các âm có dấu, theo thứ tự trong bảng
+  for (const t of ["sur", "giv", "hv"]) for (const k in j[t]){ const u = unacc(k); (NAMES_U[u] ||= []).includes(k) || NAMES_U[u].push(k); }
+  return j; }).catch(() => NAMES = {sur: {}, giv: {}, hv: {}});
+const nmNorm = t => { t = t.normalize("NFC").toLowerCase();
+  const m = {"oà":"òa","oá":"óa","oả":"ỏa","oã":"õa","oạ":"ọa","uỳ":"ùy","uý":"úy","uỷ":"ủy","uỹ":"ũy","uỵ":"ụy"};
+  for (const a in m) if (t.endsWith(a)) return t.slice(0, -2) + m[a]; return t; };
+const nmCap = p => p.charAt(0).toUpperCase() + p.slice(1);
+// các phương án chữ Hán cho một âm tiết; first = vị trí họ
+function nameOpts(tok, first){
+  const k = nmNorm(tok), plain = unacc(k) === k, keys = plain ? NAMES_U[k] || [k] : [k];
+  const order = first ? ["sur", "giv", "hv"] : ["giv", "hv", "sur"], out = [], seen = new Set();
+  for (const t of order) for (const key of keys) for (const o of NAMES[t][key] || []){
+    if (seen.has(o[0])) continue; seen.add(o[0]);
+    out.push({h: o[0], p: o[1], m: EN ? o[3] || o[2] : o[2], vi: key, sur: t === "sur", tab: t !== "hv"}); }
+  return out;
+}
+// Trả về danh sách âm tiết + phương án nếu chuỗi trông như họ tên tiếng Việt, không thì null
+function nameParse(q){
+  const toks = q.trim().split(/\s+/);
+  if (toks.length < 2 || toks.length > 5 || !toks.every(t => /^[a-zA-Zà-ỹÀ-ỸđĐ]+$/.test(t))) return null;
+  const opts = toks.map((t, i) => nameOpts(t, i === 0));
+  if (!opts.every(o => o.length) || !opts[0][0].sur) return null; // âm đầu phải là một họ trong bảng
+  if (opts.slice(1).filter(o => !o[0].tab).length > 1) return null; // quá nhiều âm không có trong bảng tên: chắc không phải tên
+  return toks.map((t, i) => ({t, o: opts[i]}));
+}
+function namePy(arr){ // pinyin kiểu tên: họ viết riêng, tên viết liền (thêm ' trước a/o/e), viết hoa chữ đầu
+  const syl = arr.map(x => x.p.toLowerCase()), sur = nmCap(syl[0]);
+  const giv = syl.slice(1).map((p, i) => (i && /^[aāáǎàoōóǒòeēéěè]/.test(p) ? "'" : "") + p).join("");
+  return giv ? sur + " " + nmCap(giv) : sur;
+}
+async function renderName(q){
+  await namesLoad(); const parts = nameParse(q);
+  if (!parts){ $("dname").innerHTML = ""; return false; }
+  if (q !== nameQ){ nameQ = q; nameSel = parts.map(() => 0); }
+  const pick = parts.map((x, i) => x.o[nameSel[i]] || x.o[0]), han = pick.map(x => x.h).join(""), py = namePy(pick);
+  $("dname").innerHTML = `<div class="nmcard"><div class="nm-top"><span class="eyebrow">${tr("Tên tiếng Trung", "Chinese name")}</span>
+    <div class="nm-han zh">${han}</div>
+    <div class="nm-py"><span>${py}</span><button data-nm="say"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M11 5 6.5 9H3.5v6h3l4.5 4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.5 6.2a8.2 8.2 0 0 1 0 11.6"/></svg> ${tr("Nghe", "Listen")}</button><button data-nm="copy">${tr("Chép", "Copy")}</button></div></div>
+    <div class="nm-syls">${parts.map((x, i) => { const c = pick[i], alts = x.o.slice(0, 8);
+      return `<div class="nmc"><small>${nmCap(c.vi)}${c.sur ? ` · ${tr("họ", "surname")}` : ""}</small>
+        <button class="ch" data-w="${c.h}" title="${tr("Xem chữ", "See character")} ${c.h}">${c.h}</button><span class="p">${nmCap(c.p.toLowerCase())}</span><em>${c.m || ""}${c.tab ? "" : ` · ${tr("chữ cùng âm Hán Việt, nên xem lại nghĩa", "same Sino-Vietnamese sound, check the meaning")}`}</em>
+        ${alts.length > 1 ? `<div class="nm-alts"><span>${tr("Chữ khác:", "Other choices:")}</span>${alts.map((a, j) => `<button data-ni="${i}" data-nj="${j}" aria-pressed="${a === c}" title="${a.p}${a.vi !== c.vi ? " · " + nmCap(a.vi) : ""} · ${a.m || ""}">${a.h}</button>`).join("")}</div>` : ""}</div>`; }).join("")}</div>
+    <p class="hint" style="margin:0">${tr("Tên được dịch theo âm Hán Việt: họ trước, rồi tên đệm, tên. Một âm có thể ứng với nhiều chữ Hán, ô đầu là chữ hay dùng nhất; chạm “Chữ khác” để chọn chữ có nghĩa bạn thích. Bảng họ tên tự soạn, có tham khảo trungtamhoavan.com.", "Names are translated by their Sino-Vietnamese sound: surname first, then middle and given names. One sound can match several characters; the first is the most common. Tap “Other choices” to pick the meaning you like. Name table compiled by us, with reference to trungtamhoavan.com.")}</p></div>`;
+  $("dname").dataset.han = han; $("dname").dataset.py = pick.map(x => x.p.toLowerCase()).join(" "); $("dname").dataset.full = han + " " + py;
+  return true;
+}
+$("dname").onclick = e => {
+  const a = e.target.closest("[data-ni]"); if (a){ nameSel[+a.dataset.ni] = +a.dataset.nj; renderName($("dq").value); return; }
+  const w = e.target.closest("[data-w]"); if (w) return openWord(w.dataset.w, "chars");
+  const b = e.target.closest("[data-nm]"); if (!b) return; const d = $("dname").dataset;
+  if (b.dataset.nm === "say") say(d.han, d.py);
+  else (navigator.clipboard?.writeText(d.full) || Promise.reject()).then(() => toast(tr("Đã chép tên", "Name copied")), () => toast(d.full));
+};
 const drow = w => `<button class="drow" data-w="${w.k || w.h}"><span class="h">${w.h}</span><span class="m"><b>${w.p}</b><span>${(EN ? w.en || w.v : w.v || w.en) || ""}</span></span><span class="lvb">${lvTag(w)}</span></button>`;
 async function renderResults(){
   const q = $("dq").value, r = lookup(q), id = renderResults.id = (renderResults.id || 0) + 1;
-  if (!q.trim()){ $("dres").innerHTML = ""; return; }
+  if (!q.trim()){ $("dres").innerHTML = ""; $("dname").innerHTML = ""; return; }
+  const isName = await renderName(q); if (id !== renderResults.id) return;
   $("dres").innerHTML = r.map(drow).join("") + `<p class="muted dmore" style="margin:0">${tr("Đang tìm thêm trong từ điển…", "Searching the full dictionary…")}</p>`;
   const more = await cdLookup(q, new Set(r.map(w => w.h)));
   if (id !== renderResults.id) return; // người dùng đã gõ tiếp
   $("dres").innerHTML = r.length || more.length ? r.map(drow).join("") + (more.length ? (r.length ? `<p class="hint dsep">${tr("Từ điển mở rộng (ngoài HSK)", "Extended dictionary (beyond HSK)")}</p>` : "") + more.map(drow).join("") : "")
-    : `<p class="muted" style="margin:0">${tr(`Không tìm thấy. Thử gõ chữ Hán, pinyin không dấu (ví dụ "xuexi"), nghĩa tiếng Việt hoặc tiếng Anh.`, `Nothing found. Try Chinese characters, pinyin without tones (e.g. "xuexi") or an English meaning.`)}</p>`;
+    : isName ? "" : `<p class="muted" style="margin:0">${tr(`Không tìm thấy. Thử gõ chữ Hán, pinyin không dấu (ví dụ "xuexi"), nghĩa tiếng Việt hoặc tiếng Anh.`, `Nothing found. Try Chinese characters, pinyin without tones (e.g. "xuexi") or an English meaning.`)}</p>`;
 }
 // --- tách pinyin thành âm tiết, rồi thành thanh mẫu + vận mẫu + thanh điệu
 const PY_MARK = {"\u0304":1,"\u0301":2,"\u030c":3,"\u0300":4};

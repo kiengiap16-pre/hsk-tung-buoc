@@ -99,6 +99,7 @@
       "Từ điển HSK 1–6": "HSK 1–6 dictionary",
       "Tra từ": "Look up a word",
       "Chữ Hán, pinyin, tiếng Việt, Hán Việt hoặc English": "Chinese characters, pinyin or English",
+      "Mẹo: gõ họ tên tiếng Việt (ví dụ Nguyễn Văn An) để xem tên tiếng Trung.": "Tip: type a Vietnamese full name (e.g. Nguyễn Văn An) to see it in Chinese.",
       "Chủ đề": "Topics",
       "Từ ghép": "Compounds",
       "Chữ Hán": "Characters",
