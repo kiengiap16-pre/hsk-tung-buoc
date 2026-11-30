@@ -97,6 +97,96 @@ Vi|韦|Wéi|họ Vi|Wei (surname)
 Viên|袁|Yuán|họ Viên|Yuan (surname)
 Vương|王|Wáng|vua|king
 Yên|燕|Yān|chim én|swallow
+Giáp|甲|Jiǎ|đứng đầu (can Giáp)|first (Heavenly Stem)
+Âu|欧|Ōu|họ Âu|Ou (surname)
+Ân|殷|Yīn|họ Ân|Yin (surname)
+Bạch|白|Bái|màu trắng|white
+Bành|彭|Péng|họ Bành|Peng (surname)
+Bế|闭|Bì|họ Bế|Bi (surname)
+Biện|卞|Biàn|họ Biện|Bian (surname)
+Bì|皮|Pí|họ Bì|Pi (surname)
+Cái|盖|Gài|họ Cái|Gai (surname)
+Cấn|艮|Gèn|quẻ Cấn|Gen (trigram)
+Cầm|琴|Qín|đàn|zither
+Cổ|古|Gǔ|xưa|ancient
+Cố|顾|Gù|họ Cố|Gu (surname)
+Công|公|Gōng|công bằng|fair
+Cù|瞿|Qú|họ Cù|Qu (surname)
+Cung|宫|Gōng|cung điện|palace
+Chung|钟|Zhōng|chuông|bell
+Chúc|祝|Zhù|chúc phúc|bless
+Diêu|姚|Yáo|họ Diêu|Yao (surname)
+Diệp|叶|Yè|lá|leaf
+Dư|余|Yú|họ Dư|Yu (surname)
+Đàm|谭|Tán|họ Đàm|Tan (surname)
+Đào|陶|Táo|đồ gốm|pottery
+Đậu|窦|Dòu|họ Đậu|Dou (surname)
+Điền|田|Tián|ruộng|field
+Điêu|刁|Diāo|họ Điêu|Diao (surname)
+Đới|戴|Dài|đội, mang|wear
+Đồ|涂|Tú|họ Đồ|Tu (surname)
+Đồng|童|Tóng|trẻ thơ|child
+Đông|东|Dōng|phương đông|east
+Hạ|夏|Xià|mùa hè|summer
+Hàm|含|Hán|bao hàm|contain
+Hình|邢|Xíng|họ Hình|Xing (surname)
+Hoa|华|Huá|tinh hoa|splendid
+Hoắc|霍|Huò|họ Hoắc|Huo (surname)
+Hoàng Phủ|皇甫|Huángfǔ|họ kép Hoàng Phủ|Huangfu (surname)
+Khâu|邱|Qiū|họ Khâu|Qiu (surname)
+Khương|姜|Jiāng|họ Khương|Jiang (surname)
+Khang|康|Kāng|an khang|healthy
+Khuất|屈|Qū|họ Khuất|Qu (surname)
+Khúc|曲|Qū|khúc nhạc|melody
+Kiểu|矫|Jiǎo|họ Kiểu|Jiao (surname)
+Lã|吕|Lǚ|họ Lã (Lữ)|Lü (surname)
+Lữ|吕|Lǚ|họ Lữ|Lü (surname)
+Lam|蓝|Lán|màu lam|blue
+Lăng|凌|Líng|họ Lăng|Ling (surname)
+Lò|卢|Lú|họ Lò (Lư)|Lu (surname)
+Lư|卢|Lú|họ Lư|Lu (surname)
+Lôi|雷|Léi|sấm|thunder
+Lộc|陆|Lù|họ Lộc|Lu (surname)
+Lục|陆|Lù|đất liền|land
+Ma|麻|Má|họ Ma|Ma (surname)
+Mạch|麦|Mài|lúa mạch|wheat
+Mẫn|闵|Mǐn|họ Mẫn|Min (surname)
+Mao|毛|Máo|lông|fur
+Mông|蒙|Méng|họ Mông|Meng (surname)
+Mộc|木|Mù|cây|tree
+Ngạc|鄂|È|họ Ngạc|E (surname)
+Nhạc|岳|Yuè|núi lớn|high mountain
+Nhâm|任|Rén|họ Nhâm (Nhậm)|Ren (surname)
+Nhậm|任|Rén|họ Nhậm|Ren (surname)
+Nhan|颜|Yán|dung nhan|countenance
+Nhữ|汝|Rǔ|họ Nhữ|Ru (surname)
+Ôn|温|Wēn|ấm áp|warm
+Phong|封|Fēng|họ Phong|Feng (surname)
+Phù|符|Fú|họ Phù|Fu (surname)
+Quang|光|Guāng|ánh sáng|light
+Sái|柴|Chái|họ Sài|Chai (surname)
+Sài|柴|Chái|họ Sài|Chai (surname)
+Sơn|山|Shān|núi|mountain
+Tào|曹|Cáo|họ Tào|Cao (surname)
+Tần|秦|Qín|nhà Tần|Qin (dynasty)
+Tất|毕|Bì|họ Tất|Bi (surname)
+Thang|汤|Tāng|họ Thang|Tang (surname)
+Thi|施|Shī|họ Thi|Shi (surname)
+Thiều|韶|Sháo|tươi đẹp|beautiful
+Thường|常|Cháng|họ Thường|Chang (surname)
+Tiền|钱|Qián|tiền|money
+Tôn Thất|尊室|Zūnshì|họ kép Tôn Thất|Tonthat (surname)
+Trác|卓|Zhuó|xuất chúng|outstanding
+Trang|庄|Zhuāng|trang nghiêm|dignified
+Trình|程|Chéng|họ Trình|Cheng (surname)
+Ứng|应|Yìng|họ Ứng|Ying (surname)
+Ung|雍|Yōng|hòa nhã|harmonious
+Vạn|万|Wàn|vạn, muôn|ten thousand
+Vu|于|Yú|họ Vu|Yu (surname)
+Vưu|尤|Yóu|họ Vưu|You (surname)
+Xa|车|Chē|họ Xa|Che (surname)
+Âu Dương|欧阳|Ōuyáng|họ kép Âu Dương|Ouyang (surname)
+Tư Mã|司马|Sīmǎ|họ kép Tư Mã|Sima (surname)
 """
 
 GIVEN = """
@@ -500,6 +590,139 @@ Bảy|七|Qī|số bảy (tên gọi theo thứ)|seven
 Tám|八|Bā|số tám (tên gọi theo thứ)|eight
 Chín|九|Jiǔ|số chín (tên gọi theo thứ)|nine
 Mười|十|Shí|số mười (tên gọi theo thứ)|ten
+Giáp|甲|Jiǎ|đứng đầu|first
+Kiên|坚|Jiān|kiên cường|firm, steadfast
+Kiên|建|Jiàn|xây dựng|build
+Trí|智|Zhì|trí tuệ|wisdom
+Trí|志|Zhì|chí hướng|ambition
+Bông|花|Huā|bông hoa|flower
+Nụ|蕾|Lěi|nụ hoa|flower bud
+Mận|李|Lǐ|quả mận|plum
+Cam|柑|Gān|quả cam|tangerine
+Lụa|绸|Chóu|lụa|silk
+Thơm|香|Xiāng|thơm|fragrant
+Tươi|鲜|Xiān|tươi|fresh
+Lành|善|Shàn|hiền lành|kind
+Bé|小|Xiǎo|nhỏ|little
+Út|幼|Yòu|nhỏ nhất|youngest
+Sen|莲|Lián|hoa sen|lotus
+Ngoan|乖|Guāi|ngoan|well-behaved
+Vàng|金|Jīn|vàng|gold
+Bạc|银|Yín|bạc|silver
+Dịu|柔|Róu|dịu dàng|gentle
+Ngát|馨|Xīn|thơm ngát|fragrant
+Vui|乐|Lè|vui|happy
+Mừng|喜|Xǐ|vui mừng|joy
+Mến|爱|Ài|yêu mến|fond
+Thương|爱|Ài|yêu thương|love
+Xinh|美|Měi|xinh đẹp|pretty
+Sáng|明|Míng|sáng|bright
+Hoà|和|Hé|hòa bình|harmony
+Đắc|得|Dé|đạt được|attain
+Đoàn|团|Tuán|đoàn kết|unite
+Khắc|克|Kè|khắc phục|overcome
+Khiết|洁|Jié|trong sạch|pure
+Khoan|宽|Kuān|khoan dung|tolerant
+Khương|姜|Jiāng|gừng|ginger
+Lĩnh|岭|Lǐng|núi|ridge
+Lĩnh|领|Lǐng|lĩnh đạo|lead
+Liêm|廉|Lián|liêm chính|honest
+Lịch|历|Lì|lịch sử, trải qua|experience
+Luyến|恋|Liàn|quyến luyến|attached
+Luyện|炼|Liàn|rèn luyện|temper
+Nghị|毅|Yì|cương nghị|resolute
+Nghị|议|Yì|nghị luận|discuss
+Ngộ|悟|Wù|giác ngộ|realize
+Nhạn|雁|Yàn|chim nhạn|wild goose
+Nhuận|润|Rùn|tươi nhuận|moist, enrich
+Phấn|奋|Fèn|phấn đấu|strive
+Phổ|普|Pǔ|phổ biến|universal
+Tạo|造|Zào|sáng tạo|create
+Thạc|硕|Shuò|to lớn|large
+Thăng|升|Shēng|thăng tiến|rise
+Thìn|辰|Chén|giờ Thìn, ngôi sao|dragon (zodiac)
+Thoại|话|Huà|lời nói|speech
+Thơ|诗|Shī|thơ|poetry
+Thức|识|Shí|hiểu biết|knowledge
+Thực|实|Shí|chân thực|honest, real
+Toại|遂|Suì|toại nguyện|fulfilled
+Trạch|泽|Zé|ân trạch|grace
+Tráng|壮|Zhuàng|cường tráng|strong
+Trực|直|Zhí|chính trực|upright
+Từ|慈|Cí|từ bi|compassion
+Tuyển|选|Xuǎn|tuyển chọn|select
+Ước|约|Yuē|ước hẹn|promise
+Vĩnh|永|Yǒng|vĩnh cửu|eternal
+Viễn|远|Yuǎn|xa xôi|far
+Xương|昌|Chāng|xương thịnh|prosperous
+Hoành|宏|Hóng|to lớn|grand
+Thiệu|绍|Shào|nối tiếp|continue
+Thiều|韶|Sháo|tươi đẹp|beautiful
+Nhất|一|Yī|số một|one
+Hưởng|享|Xiǎng|hưởng thụ|enjoy
+Hiệu|效|Xiào|hiệu quả|effect
+Khuyên|劝|Quàn|khuyên nhủ|advise
+Tuyến|线|Xiàn|đường|line
+Lan|岚|Lán|khí núi|mountain mist
+Phượng|凤|Fèng|chim phượng|phoenix
+Huyền|炫|Xuàn|rực rỡ|dazzling
+Bằng|冯|Féng|(theo âm Phùng)|Feng
+Cảnh|境|Jìng|cảnh giới|realm
+Châu|洲|Zhōu|châu lục|continent
+Chính|征|Zhēng|chinh|march
+Diễn|演|Yǎn|biểu diễn|perform
+Duẩn|笋|Sǔn|măng|bamboo shoot
+Đính|订|Dìng|đính ước|agree
+Gấm|锦|Jǐn|gấm|brocade
+Giao|娇|Jiāo|kiều diễm|lovely
+Hải|海|Hǎi|biển|sea
+Hằng|姮|Héng|chị Hằng|moon goddess
+Hiên|轩|Xuān|hiên ngang|lofty
+Hoạt|活|Huó|linh hoạt|lively
+Hồng|宏|Hóng|to lớn|grand
+Hùng|熊|Xióng|con gấu|bear
+Kế|继|Jì|kế thừa|inherit
+Khiêm|谦|Qiān|khiêm tốn|modest
+Kiệt|杰|Jié|hào kiệt|outstanding
+Lâm|霖|Lín|mưa lành|timely rain
+Lệ|丽|Lì|đẹp|beautiful
+Lực|力|Lì|sức mạnh|strength
+Mạnh|猛|Měng|mạnh mẽ|fierce
+Mẫn|敏|Mǐn|nhanh nhẹn|quick, clever
+Minh|铭|Míng|khắc ghi|engrave
+Nam|男|Nán|con trai|man
+Ngân|垠|Yín|bờ cõi|boundary
+Ngạn|岸|Àn|bờ|shore
+Ngọ|午|Wǔ|giờ Ngọ|noon (zodiac horse)
+Nhung|茸|Róng|nhung non|soft
+Nương|娘|Niáng|nàng|maiden
+Phát|发|Fā|phát đạt|prosper
+Phú|赋|Fù|thiên phú|endow
+Quyên|鹃|Juān|chim đỗ quyên|cuckoo
+Sa|沙|Shā|cát|sand
+Sinh|笙|Shēng|đàn sênh|reed pipe
+Tâm|芯|Xīn|nhụy|core
+Thạnh|盛|Shèng|thịnh vượng (đọc miền Nam)|flourishing
+Thanh|声|Shēng|âm thanh|sound
+Thảo|操|Cāo|tiết tháo|integrity
+Thắm|深|Shēn|đậm|deep
+Thiên|千|Qiān|nghìn|thousand
+Thủy|瑞|Ruì|điềm lành|auspicious
+Thụy|瑞|Ruì|điềm lành|auspicious
+Thuỵ|瑞|Ruì|điềm lành|auspicious
+Tiệp|捷|Jié|nhanh, thắng|swift, victory
+Tịnh|净|Jìng|trong sạch|pure
+Tòng|从|Cóng|theo|follow
+Trang|装|Zhuāng|trang phục|attire
+Trung|仲|Zhòng|thứ hai, ở giữa|middle
+Tú|宿|Xiù|tinh tú|constellation
+Tuấn|骏|Jùn|ngựa tốt|fine horse
+Tùng|从|Cóng|theo|follow
+Tường|翔|Xiáng|bay lượn|soar
+Văn|闻|Wén|nghe, danh tiếng|renown
+Vy|维|Wéi|duy trì|maintain
+Xuyến|钏|Chuàn|vòng tay|bracelet
+Yên|烟|Yān|khói|mist
 """
 
 def parse(block):
@@ -532,6 +755,19 @@ for c, v in sorted(chars.items(), key=lambda x: x[1].get("L", 9) or 9):
         if not r or not v.get("py"): continue
         lst = hv.setdefault(r, [])
         if len(lst) < 5: lst.append([c, v["py"], (v.get("m") or "").split(";")[0].strip()[:40], ""])
+
+# Thêm chữ ngoài HSK (app/data/cc) cho âm còn thiếu, để họ tên hiếm vẫn có chữ (tối đa 6 chữ mỗi âm)
+for i in range(8):
+    cc = json.load(open(os.path.join(ROOT, f"app/data/cc/{i}.json"), encoding="utf-8"))
+    for c, v in cc.items():
+        if not ("\u4e00" <= c <= "\u9fff") or not v.get("py") or not v.get("hv"): continue
+        m = (v.get("m") or "").split(";")[0].strip()[:40]
+        vi_m = m if re.search(r"[^\x00-\x7f]", m) else ""
+        for r in re.split(r"[,;/ ]+", v["hv"]):
+            r = norm_hv(r)
+            if not r: continue
+            lst = hv.setdefault(r, [])
+            if len(lst) < 6 and not any(x[0] == c for x in lst): lst.append([c, v["py"].split(",")[0].strip(), vi_m, "" if vi_m else m])
 
 out = {"src": "Tự soạn theo âm Hán Việt; tham khảo trungtamhoavan.com", "sur": sur, "giv": giv, "hv": hv}
 p = os.path.join(ROOT, "app/data/names.json")
