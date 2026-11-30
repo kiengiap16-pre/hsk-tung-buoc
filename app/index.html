@@ -2520,7 +2520,19 @@ async function gDict(text, sl, tl){
     if (j[2]) src = j[2];
   }
   if (!segs.length) throw new Error("google empty");
-  return {segs, src};
+  return {segs: trLines(segs), src};
+}
+// Google gộp nhiều câu vào một đoạn nhưng giữ dấu xuống dòng: tách lại theo dòng (dòng trống = hết đoạn văn)
+function trLines(segs){
+  const out = [];
+  for (const sg of segs){
+    const o = sg.o.split("\n"), t = sg.t.split("\n");
+    if (o.length !== t.length){ out.push(sg); continue; }
+    o.forEach((x, i) => { const nl = i < o.length - 1 ? "\n" : "";
+      if (!x.trim() && out.length){ out[out.length - 1].o += nl; out[out.length - 1].t += nl; return; }
+      if (x.trim()) out.push({o: x + nl, t: t[i] + nl}); });
+  }
+  return out;
 }
 // MyMemory (dự phòng, miễn phí, giới hạn lượt mỗi ngày): dịch từng phần ≤ 450 ký tự
 async function mmDict(text, sl, tl){
@@ -2555,9 +2567,10 @@ async function trSeg(t){
   }
   return out;
 }
-const trPyText = toks => toks.map(x => x.x != null ? x.x.replace(/[，、]/g, ", ").replace(/[。]/g, ". ").replace(/[！]/g, "! ").replace(/[？]/g, "? ").replace(/[：]/g, ": ").replace(/[；]/g, "; ") : x.p.replace(/\s+/g, "") + " ").join("").replace(/ +([,.!?:;])/g, "$1").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
+const pyJoin = p => p.trim().replace(/\s+(?=[aoeāáǎàōóǒòēéěè])/gi, "'").replace(/\s+/g, ""); // dì èr → dì'èr
+const trPyText = toks => toks.map(x => x.x != null ? x.x.replace(/[，、]/g, ", ").replace(/[。]/g, ". ").replace(/[！]/g, "! ").replace(/[？]/g, "? ").replace(/[：]/g, ": ").replace(/[；]/g, "; ") : pyJoin(x.p) + " ").join("").replace(/ +([,.!?:;])/g, "$1").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
 const trRuby = toks => toks.map(x => x.x != null ? (x.x.trim() ? `<span class="tpunct">${escH(x.x.trim())}</span>` : "")
-  : `<button type="button" class="tw${x.k ? "" : " np"}"${x.k ? ` data-w="${escH(x.k)}"` : ""}><span class="tp">${escH(x.p.replace(/\s+/g, "") || "·")}</span><span class="th">${escH(x.h)}</span></button>`).join("");
+  : `<button type="button" class="tw${x.k ? "" : " np"}"${x.k ? ` data-w="${escH(x.k)}"` : ""}><span class="tp">${escH(pyJoin(x.p) || "·")}</span><span class="th">${escH(x.h)}</span></button>`).join("");
 const SPK = `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3.5v6h3l4.5 4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.5 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>`;
 
 function trInit(){
@@ -2638,21 +2651,23 @@ async function trGo(){
   $("tr-go").disabled = true; $("tr-go").textContent = tr("Đang dịch…", "Translating…"); $("tr-msg").textContent = "";
   if (isPinyin(text)){ await extLoad(); fromPy = await pyToHan(text); text = fromPy.h; }
   const zhSrc = (text.match(/[㐀-鿿]/g) || []).length >= Math.max(1, (text.match(/[A-Za-zÀ-ỹ]/g) || []).length / 3);
+  // mỗi câu một dòng để Google trả về từng câu (dịch theo câu); xuống dòng thật = hai dấu xuống dòng (giữ đoạn)
+  const prep = text.replace(/\n\s*/g, "\n\n").replace(/([。！？；!?]|\.(?=\s))[ \t]*(?=\S)/g, "$1\n"), PAR = o => /\n\s*\n/.test(o);
   let rows = [], src = zhSrc ? "zh" : "", failed = false;
   try {
     if (zhSrc){
-      const [vi, en] = await Promise.all([trApi(text, "zh-CN", "vi"), trApi(text, "zh-CN", "en")]);
-      rows = trAlign(vi.segs, en.segs).map(r => ({zh: r.o, vi: r.a, en: r.b}));
+      const [vi, en] = await Promise.all([trApi(prep, "zh-CN", "vi"), trApi(prep, "zh-CN", "en")]);
+      rows = trAlign(vi.segs, en.segs).map(r => ({zh: r.o, vi: r.a, en: r.b, par: PAR(r.o)}));
     } else {
-      const zh = await trApi(text, "auto", "zh-CN"); src = /^en/.test(zh.src) ? "en" : "vi";
-      const other = await trApi(text, src, src === "en" ? "vi" : "en");
-      rows = trAlign(zh.segs, other.segs).map(r => ({zh: r.a, [src]: r.o, [src === "en" ? "vi" : "en"]: r.b}));
+      const zh = await trApi(prep, "auto", "zh-CN"); src = /^en/.test(zh.src) ? "en" : "vi";
+      const other = await trApi(prep, src, src === "en" ? "vi" : "en");
+      rows = trAlign(zh.segs, other.segs).map(r => ({zh: r.a, [src]: r.o, [src === "en" ? "vi" : "en"]: r.b, par: PAR(r.o)}));
     }
   } catch(e){ failed = true; }
   if (failed){
     if (!zhSrc){ trDone(); $("tr-msg").textContent = tr("Chưa dịch được. Kiểm tra kết nối mạng rồi thử lại sau ít phút.", "Couldn't translate. Check your connection and try again in a few minutes."); $("tr-out").hidden = $("tr-all").hidden = true; return; }
     $("tr-msg").textContent = tr("Chưa lấy được bản dịch (mạng hoặc dịch vụ dịch đang bận), dưới đây là pinyin. Thử lại sau ít phút.", "Couldn't get a translation (network or service busy); here is the pinyin. Try again in a few minutes.");
-    rows = text.split(/(?<=[。！？!?\n])/).filter(x => x.trim()).map(x => ({zh: x}));
+    rows = text.split(/(?<=[。！？!?\n])/).filter(x => x.trim()).map(x => ({zh: x, par: /\n/.test(x)}));
   }
   // tách từ + pinyin cho từng câu tiếng Trung
   for (const r of rows) r.toks = await trSeg(r.zh || "");
@@ -2662,8 +2677,8 @@ async function trGo(){
   const showRows = rows.filter(r => r.toks.some(x => x.x == null));
   $("tr-rows").innerHTML = showRows.map(r => `<div class="trrow"><div class="zhl">${trRuby(r.toks)}</div><button type="button" class="say" data-zh="${escH(r.zh.trim())}" aria-label="${tr("Nghe câu", "Listen")}">${SPK}</button>`
     + (r.vi ? `<div class="tl"><i>VI</i><span>${escH(r.vi.trim())}</span></div>` : "") + (r.en ? `<div class="tl en"><i>EN</i><span>${escH(r.en.trim())}</span></div>` : "") + `</div>`).join("");
-  const join = k => rows.map(r => r[k] || "").join("").trim();
-  const full = [["zh", L.zh, join("zh"), "zh"], ["py", "Pinyin", rows.map(r => trPyText(r.toks) + (/\n\s*$/.test(r.zh) ? "\n" : " ")).join("").replace(/ +\n/g, "\n").trim(), ""], ["vi", L.vi, join("vi"), ""], ["en", L.en, join("en"), ""]].filter(x => x[2]);
+  const join = (k, f) => rows.map(r => { const v = (f ? f(r) : r[k] || "").trim(); return v ? v + (r.par ? "\n" : k === "zh" ? "" : " ") : (r.par ? "\n" : ""); }).join("").replace(/ +\n/g, "\n").trim();
+  const full = [["zh", L.zh, join("zh"), "zh"], ["py", "Pinyin", join("py", r => trPyText(r.toks)), ""], ["vi", L.vi, join("vi"), ""], ["en", L.en, join("en"), ""]].filter(x => x[2]);
   $("tr-full").innerHTML = full.map(([k, name, t, c]) => `<div class="blk"><div class="hd"><b>${name}</b><button type="button" data-copy="${k}">${tr("Chép", "Copy")}</button></div><div class="tx ${c}" data-tx="${k}">${escH(t)}</div></div>`).join("");
   $("tr-out").hidden = !showRows.length; $("tr-all").hidden = false;
   trDone();
