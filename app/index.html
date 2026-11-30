@@ -798,7 +798,7 @@ nav.tabs button[aria-current="true"] .ic{background:transparent}
       <h2>Dịch</h2>
       <p class="muted" style="margin:0">Dán câu hoặc đoạn văn tiếng Trung để xem pinyin, nghĩa tiếng Việt và tiếng Anh. Gõ pinyin (có dấu hoặc không dấu) thì web đổi ra chữ Hán rồi dịch. Gõ tiếng Việt hoặc tiếng Anh thì web dịch sang tiếng Trung kèm pinyin.</p>
       <textarea id="tr-in" maxlength="5000" placeholder="Ví dụ: 我每天早上七点起床，然后去学校学习汉语。" aria-label="Nội dung cần dịch"></textarea>
-      <div class="trbar"><button type="button" class="primary" id="tr-go">Dịch</button><button type="button" id="tr-clear">Xoá</button><span class="muted" id="tr-count">0 / 5000</span></div>
+      <div class="trbar"><button type="button" id="tr-clear">Xoá</button><span class="muted" id="tr-count">0 / 5000</span></div>
       <p class="hint" id="tr-msg" style="margin:0" aria-live="polite"></p>
     </div>
     <div class="panel" id="tr-out" hidden>
@@ -2496,7 +2496,7 @@ $("wd-pron").onclick = e => { const b = e.target.closest(".syl"); if (!b) return
 // ===== 5e. DỊCH CÂU VÀ ĐOẠN VĂN: dán tiếng Trung → pinyin + tiếng Việt + tiếng Anh; gõ tiếng Việt/Anh → tiếng Trung + pinyin
 // Nghĩa: gọi Google Dịch (cổng miễn phí, không cần khoá) ngay từ trình duyệt; lỗi thì thử MyMemory. Pinyin: tự tách từ theo từ điển của web.
 const TR_MAX = 5000, HAN = /[㐀-鿿]/;
-let trBusy = false, trReady = false;
+let trBusy = false, trReady = false, trAgain = false, trTimer = 0, trLast = "";
 const escH = t => (t || "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
 // chia văn bản dài thành các phần ≤ n ký tự, cắt ở cuối câu
 function trChunks(t, n){
@@ -2576,13 +2576,14 @@ const SPK = `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="n
 function trInit(){
   if (trReady) return; trReady = true;
   try { const v = localStorage.getItem("hsk-trans"); if (v && !$("tr-in").value) $("tr-in").value = v; } catch(e){}
-  trCount();
+  trCount(); if ($("tr-in").value.trim()) trGo(true);
 }
 function trCount(){ $("tr-count").textContent = `${$("tr-in").value.length} / ${TR_MAX}`; }
-$("tr-in").addEventListener("input", () => { trCount(); try { localStorage.setItem("hsk-trans", $("tr-in").value.slice(0, TR_MAX)); } catch(e){} });
-$("tr-in").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); trGo(); } });
-$("tr-clear").onclick = () => { $("tr-in").value = ""; trCount(); $("tr-out").hidden = $("tr-all").hidden = true; $("tr-msg").textContent = ""; try { localStorage.removeItem("hsk-trans"); } catch(e){} $("tr-in").focus(); };
-$("tr-go").onclick = () => trGo();
+// tự dịch khi ngừng gõ một chút (không cần bấm nút); dán thì dịch ngay
+$("tr-in").addEventListener("input", e => { trCount(); try { localStorage.setItem("hsk-trans", $("tr-in").value.slice(0, TR_MAX)); } catch(e){}
+  clearTimeout(trTimer); trTimer = setTimeout(() => trGo(true), e.inputType === "insertFromPaste" ? 30 : 400); });
+$("tr-in").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); clearTimeout(trTimer); trLast = ""; trGo(); } });
+$("tr-clear").onclick = () => { clearTimeout(trTimer); trLast = ""; $("tr-in").value = ""; trCount(); $("tr-out").hidden = $("tr-all").hidden = true; $("tr-msg").textContent = ""; try { localStorage.removeItem("hsk-trans"); } catch(e){} $("tr-in").focus(); };
 $("tr-rows").onclick = e => {
   const s = e.target.closest("button.say"); if (s) return speak(s.dataset.zh);
   const b = e.target.closest(".tw[data-w]"); if (b) openWord(b.dataset.w, "trans");
@@ -2644,11 +2645,12 @@ async function pyToHan(t){
   return {h: out, local};
 }
 
-async function trGo(){
+async function trGo(auto){
   let text = $("tr-in").value.slice(0, TR_MAX).trim(), fromPy = null;
-  if (!text){ $("tr-msg").textContent = tr("Hãy nhập câu hoặc đoạn văn cần dịch.", "Type a sentence or paragraph to translate."); return; }
-  if (trBusy) return; trBusy = true;
-  $("tr-go").disabled = true; $("tr-go").textContent = tr("Đang dịch…", "Translating…"); $("tr-msg").textContent = "";
+  if (!text){ trLast = ""; $("tr-out").hidden = $("tr-all").hidden = true; $("tr-msg").textContent = auto ? "" : tr("Hãy nhập câu hoặc đoạn văn cần dịch.", "Type a sentence or paragraph to translate."); return; }
+  if (trBusy){ trAgain = true; return; } // đang dịch: dịch lại bản mới nhất khi xong
+  if (text === trLast) return; trLast = text;
+  trBusy = true; $("tr-msg").textContent = tr("Đang dịch…", "Translating…");
   if (isPinyin(text)){ await extLoad(); fromPy = await pyToHan(text); text = fromPy.h; }
   const zhSrc = (text.match(/[㐀-鿿]/g) || []).length >= Math.max(1, (text.match(/[A-Za-zÀ-ỹ]/g) || []).length / 3);
   // mỗi câu một dòng để Google trả về từng câu (dịch theo câu); xuống dòng thật = hai dấu xuống dòng (giữ đoạn)
@@ -2681,10 +2683,10 @@ async function trGo(){
   const full = [["zh", L.zh, join("zh"), "zh"], ["py", "Pinyin", join("py", r => trPyText(r.toks)), ""], ["vi", L.vi, join("vi"), ""], ["en", L.en, join("en"), ""]].filter(x => x[2]);
   $("tr-full").innerHTML = full.map(([k, name, t, c]) => `<div class="blk"><div class="hd"><b>${name}</b><button type="button" data-copy="${k}">${tr("Chép", "Copy")}</button></div><div class="tx ${c}" data-tx="${k}">${escH(t)}</div></div>`).join("");
   $("tr-out").hidden = !showRows.length; $("tr-all").hidden = false;
+  if ($("tr-msg").textContent === tr("Đang dịch…", "Translating…")) $("tr-msg").textContent = "";
   trDone();
-  $("tr-out").hidden ? $("tr-all").scrollIntoView({behavior: "smooth", block: "start"}) : $("tr-out").scrollIntoView({behavior: "smooth", block: "start"});
 }
-function trDone(){ trBusy = false; $("tr-go").disabled = false; $("tr-go").textContent = tr("Dịch", "Translate"); }
+function trDone(){ trBusy = false; if (trAgain){ trAgain = false; trGo(true); } }
 // ghép hai bản dịch theo câu gốc; lệch câu thì gộp thành một dòng
 function trAlign(A, B){
   const key = s => s.replace(/\s+/g, "");
