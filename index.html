@@ -80,8 +80,17 @@ header .btn{padding:10px 16px;font-size:.9rem;box-shadow:0 3px 0 color-mix(in sr
 .pick-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .pick-row button{font-family:var(--han);font-size:1.15rem;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;padding:0}
 .pick-row button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
-.pick-row input{font-family:var(--han);font-size:1.05rem;width:112px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
-.pick-row input::placeholder{font-family:Montserrat,sans-serif;font-size:.8rem}
+.pick-search{position:relative}
+.pick-search input{font-family:var(--han);font-size:1rem;width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.pick-search input::placeholder{font-family:Montserrat,sans-serif;font-size:.8rem}
+.pick-res{display:grid;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden;max-height:300px;overflow-y:auto}
+.pick-res button{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;text-align:left;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font:inherit}
+.pick-res button:last-child{border-bottom:0}
+.pick-res button:hover,.pick-res button:focus-visible{background:var(--bg)}
+.pick-res .h{font-family:var(--han);font-size:1.3rem;grid-row:span 2}
+.pick-res .p{font-weight:700;font-size:.9rem}
+.pick-res .m{font-size:.8rem;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-word{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:.8rem;color:var(--soft)}
 .pick-msg{font-size:.8rem;color:var(--soft);min-height:1em}
 /* dải số liệu */
 .band{background:var(--band);color:var(--band-ink)}
@@ -206,8 +215,12 @@ footer .wrap{display:grid;gap:10px}
           <span class="pick-lab">Thử chữ khác</span>
           <div class="pick-row" id="pick">
             <button type="button" aria-pressed="true">想</button><button type="button">你</button><button type="button">好</button><button type="button">妈</button><button type="button">学</button><button type="button">爱</button>
-            <input id="pick-in" maxlength="2" placeholder="Gõ chữ Hán" aria-label="Gõ một chữ Hán để xem" autocomplete="off">
           </div>
+          <div class="pick-search">
+            <input id="pick-in" placeholder="Gõ chữ Hán, pinyin, tiếng Việt hoặc tiếng Anh" aria-label="Tìm chữ: gõ chữ Hán, pinyin, tiếng Việt hoặc tiếng Anh" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="pick-res" id="pick-res" hidden></div>
+          <div class="pick-word pick-row" id="pick-word" hidden></div>
           <div class="pick-msg" id="pick-msg" aria-live="polite"></div>
         </div>
       </div>
@@ -409,7 +422,7 @@ setTimeout(play, 500);
   const getStrokes = L => strokeP[L] || (strokeP[L] = fetch("app/data/strokes" + L + ".json").then(r => r.json()).catch(e => { delete strokeP[L]; throw e; }));
   const short = m => String(m || "").split(/[;；]/).map(x => x.trim()).filter(x => x && !/^[(~]/.test(x)).slice(0,3).join(" · ") || String(m || "").split(";")[0];
   const msg = t => { $("pick-msg").textContent = t || ""; };
-  function mark(ch){ document.querySelectorAll("#pick button").forEach(b => b.setAttribute("aria-pressed", b.textContent === ch)); }
+  function mark(ch){ document.querySelectorAll("#pick button, #pick-word button").forEach(b => b.setAttribute("aria-pressed", b.textContent === ch)); }
   async function findStrokes(ch, L){
     if (L) { const s = await getStrokes(L); if (s[ch]) return s[ch]; }
     for (let i = 1; i <= 6; i++) { if (i === L) continue; const s = await getStrokes(i); if (s[ch]) return s[ch]; }
@@ -443,17 +456,77 @@ setTimeout(play, 500);
       msg(""); play();
     } catch(e) { if (my === busy) msg("Không tải được dữ liệu. Kiểm tra mạng rồi thử lại."); }
   }
-  $("pick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { $("pick-in").value = ""; show(b.textContent); } });
-  const inp = $("pick-in");
-  let composing = false;
-  inp.addEventListener("compositionstart", () => composing = true);
-  inp.addEventListener("compositionend", () => { composing = false; tryInput(); });
-  inp.addEventListener("input", () => { if (!composing) tryInput(); });
-  inp.addEventListener("keydown", e => { if (e.key === "Enter") tryInput(true); });
-  function tryInput(force){
-    const m = inp.value.match(/[\u3400-\u9fff]/);
-    if (m) show(m[0]); else if (force && inp.value.trim()) msg("Hãy gõ một chữ Hán, ví dụ 我.");
+  // Tìm như ô Tra từ trong app: chữ Hán, pinyin (có hoặc không dấu), nghĩa tiếng Việt, Hán Việt, nghĩa tiếng Anh
+  const unacc = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  const low = t => (t || "").normalize("NFC").toLowerCase().trim();
+  const VI_ONLY = /[ăâêôơưđảẩẳẻểỉỏổởủửỷãẫẵẽễĩõỗỡũữỹạậặẹệịọộợụựỵằầềồờừấắếốớứ]/i;
+  const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const wordRe = t => new RegExp(`(^|[\\s,;(/])${reEsc(t)}($|[\\s,;)/])`);
+  const segs = t => t.split(/[;,；]\s*/).map(x => x.replace(/\s*\(.*?\)\s*/g, " ").trim()).filter(Boolean);
+  let IDX = null, IDX_P = null;
+  const loadIdx = () => IDX_P || (IDX_P = fetch("app/data/en_extra.json").then(r => r.json()).catch(() => ({})).then(ex => Promise.all([1,2,3,4,5,6].map(L => Promise.all([
+      fetch("app/data/hsk" + L + ".json").then(r => r.json()),
+      fetch("app/data/dict" + L + ".json").then(r => r.json()).catch(() => ({}))
+    ]).then(([ws, en]) => ws.map(w => {
+      const e = low((en[w[0]] || [])[0] || ex[w[0]]);
+      return {h: w[0], p: w[1], v: w[2], L, py: unacc(w[1]).replace(/[\s']/g, ""), pyt: low(w[1]).replace(/[\s']/g, ""), via: low(w[2]), vis: segs(low(w[2])), hva: low(w[3]), hv: unacc(w[3]), en: e, ens: segs(e).map(x => x.replace(/^to /, ""))};
+    }))))).then(a => IDX = a.flat()).catch(e => { IDX_P = null; throw e; }));
+  function find(q){
+    q = q.normalize("NFC").trim(); if (!q || !IDX) return [];
+    const ql = q.toLowerCase().replace(/\s+/g, " "), u = unacc(ql), uz = u.replace(/[\s']/g, ""), qz = ql.replace(/[\s']/g, "");
+    const acc = u !== ql, viOnly = VI_ONLY.test(ql), reA = wordRe(ql), reU = wordRe(u), seen = new Map(); let exactVi = false;
+    const loose = [];
+    for (const x of IDX){
+      let sc = 0, lo = 0;
+      if (!viOnly){ if (acc){ if (x.pyt === qz) sc = 84; } else if (x.py === uz) sc = 90; else if (uz.length > 1 && x.py.startsWith(uz)) sc = 50; }
+      if (x.hva === ql){ sc = Math.max(sc, 86); exactVi = true; }
+      const vi = x.vis.indexOf(ql);
+      if (vi >= 0){ sc = Math.max(sc, 92 - Math.min(vi, 4) * 2); exactVi = true; } else if (reA.test(x.via)) sc = Math.max(sc, 55);
+      if (!acc && !sc){ if (x.vis.map(unacc).includes(u)) lo = 80; else if (x.hv === u) lo = 78; else if (reU.test(unacc(x.via))) lo = 30; }
+      if (u.length > 2 && !viOnly && x.en){ if (x.ens.includes(ql)) sc = Math.max(sc, 82); else if (wordRe(ql).test(x.en)) sc = Math.max(sc, 20); }
+      if (lo) loose.push([lo - x.L * 0.5, x]);
+      if (sc){ const v = sc - x.L * 0.5, o = seen.get(x.h); if (!o || o[0] < v) seen.set(x.h, [v, x]); }
+    }
+    if (!exactVi) for (const [v, x] of loose){ const o = seen.get(x.h); if (!o || o[0] < v) seen.set(x.h, [v, x]); }
+    return [...seen.values()].sort((a, b) => b[0] - a[0]).slice(0, 8).map(r => r[1]);
   }
+  const resBox = $("pick-res"), wordBox = $("pick-word"), inp = $("pick-in");
+  let lastRes = [];
+  const hideRes = () => { resBox.hidden = true; resBox.innerHTML = ""; lastRes = []; };
+  // Chọn một từ: hiện chữ đầu tiên; từ nhiều chữ thì có thêm hàng nút để xem từng chữ
+  function pickWord(w, h){
+    const cs = [...w].filter(c => /[\u3400-\u9fff]/.test(c));
+    if (!cs.length) return;
+    if (cs.length > 1){
+      wordBox.innerHTML = `<span>Chữ trong từ <b class="han">${esc(w)}</b>${h ? " · " + esc(h) : ""}:</span>` + cs.map(c => `<button type="button">${esc(c)}</button>`).join("");
+      wordBox.hidden = false;
+    } else { wordBox.hidden = true; wordBox.innerHTML = ""; }
+    show(cs[0]);
+  }
+  $("pick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { inp.value = ""; hideRes(); wordBox.hidden = true; show(b.textContent); } });
+  wordBox.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.textContent); });
+  resBox.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const x = lastRes[+b.dataset.i]; hideRes(); inp.value = x.h; pickWord(x.h, x.p); });
+  let composing = false, tmr = 0, qid = 0;
+  inp.addEventListener("compositionstart", () => composing = true);
+  inp.addEventListener("compositionend", () => { composing = false; run(); });
+  inp.addEventListener("input", () => { if (composing) return; clearTimeout(tmr); tmr = setTimeout(run, 180); });
+  inp.addEventListener("focus", () => { loadIdx().catch(() => {}); }, {once: true});
+  inp.addEventListener("keydown", e => { if (e.key === "Enter"){ clearTimeout(tmr); run(true); } else if (e.key === "Escape") hideRes(); });
+  async function run(enter){
+    const q = inp.value.trim(), my = ++qid;
+    if (!q){ hideRes(); msg(""); return; }
+    // gõ chữ Hán: hiện ngay chữ đó (gõ cả từ thì có hàng nút từng chữ)
+    if (/[\u3400-\u9fff]/.test(q)){ hideRes(); pickWord(q); return; }
+    if (!IDX){ msg("Đang tải từ điển…"); try { await loadIdx(); } catch(e){ if (my === qid) msg("Không tải được dữ liệu. Kiểm tra mạng rồi thử lại."); return; } }
+    if (my !== qid) return;
+    const r = find(q); lastRes = r;
+    if (!r.length){ hideRes(); msg(`Không tìm thấy "${q}". Thử chữ Hán, pinyin không dấu (ví dụ "xuexi"), nghĩa tiếng Việt hoặc tiếng Anh.`); return; }
+    msg("");
+    if (enter){ const x = r[0]; hideRes(); inp.value = x.h; pickWord(x.h, x.p); return; }
+    resBox.innerHTML = r.map((x, i) => `<button type="button" data-i="${i}"><span class="h">${esc(x.h)}</span><span class="p">${esc(x.p)} <small style="font-weight:600;color:var(--soft)">HSK ${x.L}</small></span><span class="m">${esc(x.v)}</span></button>`).join("");
+    resBox.hidden = false;
+  }
+  document.addEventListener("click", e => { if (!e.target.closest(".pick")) hideRes(); });
 })();
 
 // Bảng cấp: số liệu chuẩn + số từ có trong web
