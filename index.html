@@ -371,7 +371,6 @@ let timers = [];
 // Tự động viết từng nét, viết xong nghỉ một chút rồi viết lại (lặp mãi)
 function play(){
   timers.forEach(clearTimeout); timers = [];
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { paths.forEach(p => p.style.opacity = 1); return; }
   paths.forEach(p => p.style.opacity = .12);   // chỉ làm mờ, chữ vẫn nhìn thấy
   paths.forEach((p,i) => timers.push(setTimeout(() => p.style.opacity = 1, 300 + i*260)));
   timers.push(setTimeout(play, 300 + paths.length*260 + 2200));
