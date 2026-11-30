@@ -94,7 +94,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 /* tabs */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
   padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
-nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
 nav.tabs button{white-space:nowrap;letter-spacing:-.01em;border:0;background:transparent;padding:8px 2px;font-size:.72rem;font-weight:500;color:var(--muted);display:grid;gap:2px;justify-items:center}
 nav.tabs button .ic{font-family:var(--font-han);font-size:1.2rem;line-height:1}
 nav.tabs button[aria-current="true"]{color:var(--surface);background:var(--accent)}
@@ -182,6 +182,31 @@ button.say{width:44px;height:44px;border-radius:99px;padding:0;display:grid;plac
 .search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 .search input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;padding:12px 0;outline:none}
 .dres{display:grid;gap:6px}.dres .dsep{margin:8px 0 0}
+/* dịch câu và đoạn văn */
+.trbox{display:grid;gap:10px}
+.trbox textarea{font:inherit;font-size:1rem;width:100%;min-height:140px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);resize:vertical;line-height:1.6}
+.trbox textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.trbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.trbar .iconbtn{color:var(--accent)}
+#tr-mic.on{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff;animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{50%{box-shadow:0 0 0 6px var(--cinnabar-soft)}}
+#tr-miclang{font:inherit;font-size:.85rem;border:1px solid var(--line);border-radius:10px;padding:8px 6px;background:var(--surface);color:var(--ink)}.trbar .muted{margin-left:auto;font-size:.8rem}
+.trrows{display:grid;gap:10px}
+.trrow{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;background:var(--surface)}
+.trrow .zhl{grid-column:1;display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 4px}
+.trrow button.say{grid-column:2;grid-row:1;width:38px;height:38px;align-self:start}
+.trrow .tl{grid-column:1/3;font-size:.95rem;display:flex;gap:8px}.trrow .tl i{font-style:normal;font-size:.7rem;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px;height:fit-content;margin-top:2px}
+.trrow .tl.en{color:var(--muted)}
+.tw{display:inline-grid;justify-items:center;border:0;background:none;padding:2px 3px;border-radius:8px;font-weight:400;color:var(--ink);gap:0;min-height:0}
+.tw:hover{background:var(--accent-soft)}
+.tw .tp{font-size:.72rem;color:var(--accent);line-height:1.2}.tw .th{font-family:var(--font-han);font-size:1.35rem;line-height:1.3}
+.tw.np{cursor:default}.tw.np:hover{background:none}
+.tpunct{font-family:var(--font-han);font-size:1.35rem;line-height:1.3;white-space:pre-wrap}
+.trfull{display:grid;gap:10px}
+.trfull .blk{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:6px}
+.trfull .blk .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.trfull .blk .hd b{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.trfull .blk .tx{white-space:pre-wrap;line-height:1.6}.trfull .blk .tx.zh{font-family:var(--font-han);font-size:1.1rem}
+.trfull .blk button{padding:4px 10px;font-size:.8rem}
 .dres:empty{display:none}
 .drow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;font-weight:400;padding:10px 12px}
 .drow .h{font-family:var(--font-han);font-size:1.5rem;line-height:1.1}
@@ -769,6 +794,30 @@ nav.tabs button[aria-current="true"] .ic{background:transparent}
     </div>
   </section>
 
+  <!-- DỊCH CÂU VÀ ĐOẠN VĂN -->
+  <section id="v-trans" hidden>
+    <div class="panel trbox">
+      <span class="eyebrow">Dịch câu và đoạn văn</span>
+      <h2>Dịch</h2>
+      <p class="muted" style="margin:0">Dán câu hoặc đoạn văn tiếng Trung để xem pinyin, nghĩa tiếng Việt và tiếng Anh. Gõ pinyin (có dấu hoặc không dấu) thì web đổi ra chữ Hán rồi dịch. Gõ tiếng Việt hoặc tiếng Anh thì web dịch sang tiếng Trung kèm pinyin.</p>
+      <textarea id="tr-in" maxlength="5000" placeholder="Ví dụ: 我每天早上七点起床，然后去学校学习汉语。" aria-label="Nội dung cần dịch"></textarea>
+      <div class="trbar"><button type="button" class="iconbtn" id="tr-say" aria-label="Nghe câu vừa nhập" title="Nghe câu vừa nhập"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3.5v6h3l4.5 4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.5 6.2a8.2 8.2 0 0 1 0 11.6"/></svg></button><button type="button" class="iconbtn" id="tr-mic" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></button><select id="tr-miclang" aria-label="Ngôn ngữ khi nói"><option value="zh-CN">中文</option><option value="vi-VN">Tiếng Việt</option><option value="en-US">English</option></select><button type="button" id="tr-clear">Xoá</button><span class="muted" id="tr-count">0 / 5000</span></div>
+      <p class="hint" id="tr-msg" style="margin:0" aria-live="polite"></p>
+    </div>
+    <div class="panel" id="tr-out" hidden>
+      <span class="eyebrow" id="tr-dir"></span>
+      <h2>Từng câu</h2>
+      <p class="hint" style="margin:0">Chạm vào một từ để xem nghĩa, cách viết và phát âm.</p>
+      <div class="trrows" id="tr-rows"></div>
+    </div>
+    <div class="panel" id="tr-all" hidden>
+      <span class="eyebrow">Bản dịch đầy đủ</span>
+      <h2>Cả đoạn</h2>
+      <div class="trfull" id="tr-full"></div>
+      <p class="hint" style="margin:0">Bản dịch do máy (Google Dịch) tạo, có thể chưa sát nghĩa. Pinyin tách từ theo từ điển của web.</p>
+    </div>
+  </section>
+
   <!-- CHI TIẾT MỘT CHỮ -->
   <section id="v-char" hidden>
     <div class="ctop">
@@ -1001,6 +1050,7 @@ nav.tabs button[aria-current="true"] .ic{background:transparent}
     <button data-v="decks"><span class="ic">复</span>Ôn tập</button>
     <button data-v="chars"><span class="ic">典</span>Từ điển</button>
     <button data-v="grammar"><span class="ic">法</span>Ngữ pháp</button>
+    <button data-v="trans"><span class="ic">译</span>Dịch</button>
   </div>
   <button type="button" class="side-set" data-go="path" data-sv="path"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg> <span>Cài đặt</span></button>
   <button type="button" class="side-lang" data-lang-btn="label" aria-label="Đổi ngôn ngữ"></button>
@@ -1010,7 +1060,7 @@ nav.tabs button[aria-current="true"] .ic{background:transparent}
 <div class="sheet" id="sheet" hidden><div class="in"><div class="msg"><b id="sheet-t"></b><span id="sheet-d"></span></div><button id="sheet-next">Tiếp tục</button></div></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=4"></script>
 <script src="names.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.2/dist/hanzi-writer.min.js"></script>
 <script src="firebase-config.js?v=5"></script>
@@ -1301,13 +1351,13 @@ function showDone(title, txt, deck=false){
 
 // ===== 4. GIAO DIỆN
 const $ = id => document.getElementById(id);
-const VIEWS = ["setup","today","decks","deck","study","done","quiz","tests","path","chars","char","pinyin","rad","word","grammar","gpractice","greview","write","wpractice","lesson"];
+const VIEWS = ["setup","today","decks","deck","study","done","quiz","tests","path","chars","char","pinyin","rad","word","grammar","gpractice","greview","write","wpractice","lesson","trans"];
 function show(v){
   VIEWS.forEach(x => $("v-"+x).hidden = x !== v);
   if (v !== "quiz") $("sheet").hidden = true;
   $("tabs").hidden = ["setup","study","quiz","gpractice","wpractice"].includes(v); // đang làm bài thì ẩn thanh tab cho tập trung
   document.body.classList.toggle("focus", $("tabs").hidden); renderRail();
-  const tab = (v === "decks" || v === "tests" || (v === "deck" && deckBack !== "chars")) ? "decks" : (v === "chars" || v === "char" || v === "word" || v === "deck") ? "chars" : ((v === "gpractice" || v === "greview") && gpBack === "decks") ? "decks" : (v === "grammar" || v === "gpractice" || v === "greview") ? "grammar" : v === "path" ? "path" : "today";
+  const tab = (v === "decks" || v === "tests" || (v === "deck" && deckBack !== "chars")) ? "decks" : (v === "chars" || v === "char" || (v === "word" && wordFrom !== "trans") || v === "deck") ? "chars" : ((v === "gpractice" || v === "greview") && gpBack === "decks") ? "decks" : (v === "grammar" || v === "gpractice" || v === "greview") ? "grammar" : v === "path" ? "path" : (v === "trans" || (v === "word" && wordFrom === "trans")) ? "trans" : "today";
   document.querySelectorAll("#tabs button[data-v]").forEach(b => b.setAttribute("aria-current", b.dataset.v === tab));
   document.querySelectorAll("#tabs [data-sv]").forEach(b => b.setAttribute("aria-current", b.dataset.sv === tab));
   if (v === "today") renderToday();
@@ -1318,6 +1368,7 @@ function show(v){
   if (v === "grammar") renderGrammar();
   if (v === "chars"){ renderChars(); renderCharTopics(); }
   if (v === "write") renderWrite();
+  if (v === "trans") trInit();
   if (v === "lesson") renderLesson();
   if (v === "pinyin") renderPinyin();
   if (v === "rad") { renderRad(); $("rad-detail").hidden = true; }
@@ -2444,6 +2495,274 @@ $("ch-words").onclick = e => { const b = e.target.closest("[data-w]"); if (b) op
 $("wd-extra").onclick = e => { const b = e.target.closest("[data-w]"); if (b) openWord(b.dataset.w); };
 $("wd-comp").onclick = e => { const b = e.target.closest("[data-w]"); if (b) openWord(b.dataset.w); };
 $("wd-pron").onclick = e => { const b = e.target.closest(".syl"); if (!b) return; if (!(b.dataset.syl && saySyl(b.dataset.syl))) speak(b.dataset.c); };
+
+// ===== 5e. DỊCH CÂU VÀ ĐOẠN VĂN: dán tiếng Trung → pinyin + tiếng Việt + tiếng Anh; gõ tiếng Việt/Anh → tiếng Trung + pinyin
+// Nghĩa: gọi Google Dịch (cổng miễn phí, không cần khoá) ngay từ trình duyệt; lỗi thì thử MyMemory. Pinyin: tự tách từ theo từ điển của web.
+const TR_MAX = 5000, HAN = /[㐀-鿿]/;
+let trBusy = false, trReady = false, trAgain = false, trTimer = 0, trLast = "";
+const escH = t => (t || "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+// chia văn bản dài thành các phần ≤ n ký tự, cắt ở cuối câu
+function trChunks(t, n){
+  const out = []; let cur = "";
+  for (const s of t.match(/[^。！？!?.\n]*[。！？!?.\n]+|[^。！？!?.\n]+$/g) || [t]){
+    if (cur && (cur + s).length > n){ out.push(cur); cur = ""; }
+    if (s.length > n){ for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n)); continue; }
+    cur += s;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+// Google Dịch: trả về {segs: [{o: câu gốc, t: câu dịch}], src: ngôn ngữ gốc đoán được}
+async function gDict(text, sl, tl){
+  const segs = []; let src = sl;
+  for (const part of trChunks(text, 1500)){
+    const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&q=` + encodeURIComponent(part);
+    const r = await fetch(u); if (!r.ok) throw new Error("google " + r.status);
+    const j = await r.json();
+    for (const x of j[0] || []) if (typeof x[0] === "string" && typeof x[1] === "string") segs.push({o: x[1], t: x[0]});
+    if (j[2]) src = j[2];
+  }
+  if (!segs.length) throw new Error("google empty");
+  return {segs: trLines(segs), src};
+}
+// Google gộp nhiều câu vào một đoạn nhưng giữ dấu xuống dòng: tách lại theo dòng (dòng trống = hết đoạn văn)
+function trLines(segs){
+  const out = [];
+  for (const sg of segs){
+    const o = sg.o.split("\n"), t = sg.t.split("\n");
+    if (o.length !== t.length){ out.push(sg); continue; }
+    o.forEach((x, i) => { const nl = i < o.length - 1 ? "\n" : "";
+      if (!x.trim() && out.length){ out[out.length - 1].o += nl; out[out.length - 1].t += nl; return; }
+      if (x.trim()) out.push({o: x + nl, t: t[i] + nl}); });
+  }
+  return out;
+}
+// MyMemory (dự phòng, miễn phí, giới hạn lượt mỗi ngày): dịch từng phần ≤ 450 ký tự
+async function mmDict(text, sl, tl){
+  if (sl === "auto") sl = /[ăâêôơưđàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/i.test(text) ? "vi" : "en";
+  const segs = [];
+  for (const part of trChunks(text, 450)){
+    const r = await fetch(`https://api.mymemory.translated.net/get?langpair=${sl === "zh-CN" ? "zh-CN" : sl}|${tl}&q=` + encodeURIComponent(part));
+    const j = await r.json(); const t = j?.responseData?.translatedText;
+    if (!r.ok || !t || j.responseStatus >= 400) throw new Error("mymemory");
+    segs.push({o: part, t: t + (/\n\s*$/.test(part) ? "\n" : " ")});
+  }
+  return {segs, src: sl};
+}
+const TR_CACHE = new Map(); // nhớ bản dịch đã có: gõ lại / xoá bớt chữ thì hiện ngay
+async function trApi(text, sl, tl){ const k = sl + "|" + tl + "|" + text; if (TR_CACHE.has(k)) return TR_CACHE.get(k);
+  const p = gDict(text, sl, tl).catch(() => mmDict(text, sl, tl)); TR_CACHE.set(k, p); p.catch(() => TR_CACHE.delete(k));
+  if (TR_CACHE.size > 200) TR_CACHE.delete(TR_CACHE.keys().next().value); return p; }
+
+// tách câu tiếng Trung thành từ (ghép dài nhất): ưu tiên từ HSK, chữ lạ thì tra từ điển mở rộng
+let CDTOP = null, cdtopP = null, TR_KNOWN = null; // ~30.000 từ ghép ngoài HSK thông dụng {từ: pinyin} (build/cdtop.py)
+const cdtopLoad = () => cdtopP ||= fetch("data/cdtop.json").then(r => r.json()).then(j => CDTOP = j).catch(() => CDTOP = {});
+async function trSeg(t){
+  searchIndex(); await Promise.all([extLoad(), cdtopLoad()]);
+  // chữ không thuộc từ HSK nào: tải song song phần từ điển mở rộng của riêng các chữ đó
+  if (!TR_KNOWN){ TR_KNOWN = new Set(); for (const k in BYH) for (const c of k) TR_KNOWN.add(c); for (const k in CDTOP) for (const c of k) TR_KNOWN.add(c); }
+  const rare = [...new Set([...t].filter(c => HAN.test(c) && !TR_KNOWN.has(c) && !CHARS[c]))];
+  await Promise.all([...rare.map(c => cdShard(c)), ensureChars(rare.join(""), 0)]);
+  const hskEnd = q => { for (let n = Math.min(t.length, q + 6); n > q + 1; n--) if (BYH[t.slice(q, n)]) return n; return 0; };
+  const out = []; let i = 0;
+  while (i < t.length){
+    if (!HAN.test(t[i])){ let j = i; while (j < t.length && !HAN.test(t[j])) j++; out.push({x: t.slice(i, j)}); i = j; continue; }
+    let j = Math.min(t.length, i + 6); while (j > i + 1 && !BYH[t.slice(i, j)]) j--;
+    let w = BYH[t.slice(i, j)] ? {h: t.slice(i, j), p: BYH[t.slice(i, j)].p, k: BYH[t.slice(i, j)].k || t.slice(i, j)} : null;
+    // từ ghép thông dụng ngoài HSK dài hơn (慢慢, 长城, 名胜古迹), trừ khi đè lên một từ HSK phía sau (做作|业 ≠ 做|作业)
+    for (let m = Math.min(t.length, i + 6); m > (w ? j : i + 1); m--){
+      const c = t.slice(i, m); if (!CDTOP[c]) continue;
+      if ([...Array(m - i - 1)].some((_, d) => hskEnd(i + 1 + d) > m)) continue;
+      w = {h: c, p: CDTOP[c], k: "c~" + c}; j = m; break;
+    }
+    if (!w && rare.includes(t[i])){ // chữ hiếm: tra phần từ điển mở rộng đã tải (cả phồn thể)
+      const s = await cdShard(t[i]);
+      for (let m = Math.min(t.length, i + 8); m > i; m--){ let e = s[t.slice(i, m)];
+        if (typeof e === "string"){ const k = e; e = (await cdShard(k))[k]; if (Array.isArray(e)){ w = {h: t.slice(i, m), p: e[2][0][1], k}; j = m; break; } }
+        else if (Array.isArray(e)){ w = {h: t.slice(i, m), p: e[2][0][1], k: "c~" + t.slice(i, m)}; j = m; break; } }
+    }
+    if (!w){ w = {h: t[i], p: CHARS[t[i]]?.py || "", k: CHARS[t[i]] ? t[i] : ""}; j = i + 1; }
+    out.push({...w, h: t.slice(i, j)}); i = j;
+  }
+  // chữ đa âm đứng một mình: chọn cách đọc thông dụng hơn (từ điển HSK xếp cách đọc hiếm lên trước)
+  out.forEach((x, n) => { if (x.x != null || x.h.length !== 1) return;
+    const prev = out[n - 1], next = out[n + 1];
+    if (POLY1[x.h]) x.p = POLY1[x.h];
+    if (x.h === "地") x.p = prev && prev.x == null && prev.h.length >= 2 && !/地/.test(prev.h) ? "de" : "dì"; // 认真地 → de, 在地上 → dì
+  });
+  return out;
+}
+const POLY1 = {"只": "zhǐ", "重": "zhòng", "量": "liàng", "空": "kōng"};
+const pyJoin = p => p.trim().replace(/\s+(?=[aoeāáǎàōóǒòēéěè])/gi, "'").replace(/\s+/g, ""); // dì èr → dì'èr
+const trPyText = toks => toks.map(x => x.x != null ? x.x.replace(/[，、]/g, ", ").replace(/[。]/g, ". ").replace(/[！]/g, "! ").replace(/[？]/g, "? ").replace(/[：]/g, ": ").replace(/[；]/g, "; ") : pyJoin(x.p) + " ").join("").replace(/ +([,.!?:;])/g, "$1").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
+const trRuby = toks => toks.map(x => x.x != null ? (x.x.trim() ? `<span class="tpunct">${escH(x.x.trim())}</span>` : "")
+  : `<button type="button" class="tw${x.k ? "" : " np"}"${x.k ? ` data-w="${escH(x.k)}"` : ""}><span class="tp">${escH(pyJoin(x.p) || "·")}</span><span class="th">${escH(x.h)}</span></button>`).join("");
+const SPK = `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3.5v6h3l4.5 4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.5 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>`;
+
+function trInit(){
+  if (trReady) return; trReady = true;
+  try { const v = localStorage.getItem("hsk-trans"); if (v && !$("tr-in").value) $("tr-in").value = v; } catch(e){}
+  extLoad().then(() => searchIndex()); cdtopLoad(); // nạp sẵn từ điển để lần dịch đầu không phải chờ
+  trCount(); if ($("tr-in").value.trim()) trGo(true);
+}
+function trCount(){ $("tr-count").textContent = `${$("tr-in").value.length} / ${TR_MAX}`; }
+// tự dịch khi ngừng gõ một chút (không cần bấm nút); dán thì dịch ngay
+$("tr-in").addEventListener("input", e => { trCount(); try { localStorage.setItem("hsk-trans", $("tr-in").value.slice(0, TR_MAX)); } catch(e){}
+  clearTimeout(trTimer); trTimer = setTimeout(() => trGo(true), e.inputType === "insertFromPaste" ? 0 : 250); });
+$("tr-in").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); clearTimeout(trTimer); trLast = ""; trGo(); } });
+$("tr-clear").onclick = () => { clearTimeout(trTimer); trLast = ""; $("tr-in").value = ""; trCount(); $("tr-out").hidden = $("tr-all").hidden = true; $("tr-msg").textContent = ""; try { localStorage.removeItem("hsk-trans"); } catch(e){} $("tr-in").focus(); };
+$("tr-rows").onclick = e => {
+  const s = e.target.closest("button.say"); if (s) return speak(s.dataset.zh);
+  const b = e.target.closest(".tw[data-w]"); if (b) openWord(b.dataset.w, "trans");
+};
+$("tr-full").onclick = e => {
+  const sp = e.target.closest("[data-speak]"); if (sp) return speakLang($("tr-full").querySelector(`[data-tx="${sp.dataset.speak}"]`)?.textContent || "", sp.dataset.speak);
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  const t = $("tr-full").querySelector(`[data-tx="${b.dataset.copy}"]`)?.textContent || "";
+  navigator.clipboard?.writeText(t).then(() => toast(tr("Đã chép", "Copied")), () => toast(tr("Không chép được", "Couldn't copy")));
+};
+
+
+// ---- Pinyin (có dấu, không dấu hoặc số thanh) → chữ Hán: bộ gõ pinyin của Google; lỗi thì tự đoán theo từ điển của web
+const PY_SYL = new Set("a ai an ang ao ba bai ban bang bao bei ben beng bi bian biao bie bin bing bo bu ca cai can cang cao ce cei cen ceng cha chai chan chang chao che chen cheng chi chong chou chu chua chuai chuan chuang chui chun chuo ci cong cou cu cuan cui cun cuo da dai dan dang dao de dei den deng di dia dian diao die ding diu dong dou du duan dui dun duo e ei en eng er fa fan fang fe fei fen feng fiao fo fou fu ga gai gan gang gao ge gei gen geng gong gou gu gua guai guan guang gui gun guo ha hai han hang hao he hei hen heng hong hou hu hua huai huan huang hui hun huo ji jia jian jiang jiao jie jin jing jiong jiu ju juan jue jun jv ka kai kan kang kao ke kei ken keng kong kou ku kua kuai kuan kuang kui kun kuo la lai lan lang lao le lei leng li lia lian liang liao lie lin ling liu lo long lou lu luan lun luo lv lve ma mai man mang mao me mei men meng mi mian miao mie min ming miu mo mou mu na nai nan nang nao ne nei nen neng ni nian niang niao nie nin ning niu nong nou nu nuan nun nuo nv nve o ou pa pai pan pang pao pei pen peng pi pian piao pie pin ping po pou pu qi qia qian qiang qiao qie qin qing qiong qiu qu quan que qun ran rang rao re ren reng ri rong rou ru rua ruan rui run ruo sa sai san sang sao se sen seng sha shai shan shang shao she shei shen sheng shi shou shu shua shuai shuan shuang shui shun shuo si song sou su suan sui sun suo ta tai tan tang tao te tei teng ti tian tiao tie ting tong tou tu tuan tui tun tuo wa wai wan wang wei wen weng wo wu xi xia xian xiang xiao xie xin xing xiong xiu xu xuan xue xun ya yai yan yang yao ye yi yin ying yong you yu yuan yue yun za zai zan zang zao ze zei zen zeng zha zhai zhan zhang zhao zhe zhei zhen zheng zhi zhong zhou zhu zhua zhuai zhuan zhuang zhui zhun zhuo zi zong zou zu zuan zui zun zuo".split(" "));
+const pyNorm = t => unacc(t.normalize("NFC").toLowerCase().replace(/[üǖǘǚǜ]/g, "v").replace(/u:/g, "v")).replace(/[1-5]/g, "");
+// tách một chữ Latin thành các âm tiết pinyin (ưu tiên âm tiết dài, có quay lui); không tách được thì null
+function pySplit(w){
+  const memo = {}; const go = i => { if (i === w.length) return []; if (i in memo) return memo[i];
+    for (let n = Math.min(6, w.length - i); n > 0; n--){ const x = w.slice(i, i + n); if (PY_SYL.has(x)){ const r = go(i + n); if (r){ return memo[i] = [x, ...r]; } } }
+    return memo[i] = null; };
+  return go(0);
+}
+// văn bản có phải là pinyin không: gần như mọi chữ đều tách được thành âm tiết pinyin, và không có dấu riêng của tiếng Việt
+function isPinyin(t){
+  if (HAN.test(t) || VI_ONLY.test(t)) return false;
+  const ws = pyNorm(t).replace(/'/g, "").match(/[a-z]+/g) || [];
+  if (!ws.length) return false;
+  const ok = ws.filter(w => pySplit(w)).length, multi = ws.filter(w => (pySplit(w) || []).length > 1).length;
+  return ok / ws.length >= .9 && (ws.length >= 2 || multi > 0);
+}
+const PY_PUNCT = {",": "，", ".": "。", "?": "？", "!": "！", ":": "：", ";": "；"};
+// chia pinyin theo dấu câu: [{py: "wo xiang qu", p: "，"}]
+const pyClauses = t => (t.match(/[^,.?!:;\n]+[,.?!:;\n]*|[,.?!:;\n]+/g) || []).map(x => { const m = x.match(/^([^,.?!:;\n]*)([,.?!:;\n]*)$/); return {py: m[1].trim(), p: [...m[2]].map(c => PY_PUNCT[c] || (c === "\n" ? "\n" : "")).join("")}; });
+async function pyGoogle(py){
+  const syl = pyNorm(py).replace(/'/g, "").match(/[a-z]+/g).flatMap(w => pySplit(w) || [w]).join("");
+  const r = await fetch("https://inputtools.google.com/request?itc=zh-t-i0-pinyin&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8&app=demopage&text=" + encodeURIComponent(syl));
+  const j = await r.json(); const x = j?.[1]?.[0], h = x?.[1]?.[0];
+  if (j?.[0] !== "SUCCESS" || !h || !HAN.test(h)) throw new Error("ime");
+  const ml = x?.[3]?.matched_length; // bộ gõ chỉ đổi được một phần: phần còn lại đổi tiếp
+  if (ml && ml < syl.length) return h + await pyGoogle(syl.slice(ml));
+  return h;
+}
+let PY_IDX = null;
+function pyIndex(){ if (PY_IDX) return PY_IDX; searchIndex(); PY_IDX = {};
+  for (const w of WORDS.concat(EXTALL)){ if (!w.p || !HAN.test(w.h)) continue; const k = pyNorm(w.p).replace(/[^a-z]/g, ""), o = PY_IDX[k];
+    const sc = (w.ext ? 7 : w.L || 9) * 10 + w.h.length; if (!o || sc < o.sc) PY_IDX[k] = {h: w.h, sc}; }
+  return PY_IDX; }
+function pyLocal(py){
+  const idx = pyIndex(), syl = pyNorm(py).replace(/'/g, "").match(/[a-z]+/g).flatMap(w => pySplit(w) || [w]); let out = "", i = 0;
+  while (i < syl.length){ let n = Math.min(4, syl.length - i); while (n > 1 && !idx[syl.slice(i, i + n).join("")]) n--;
+    const e = idx[syl.slice(i, i + n).join("")]; out += e ? e.h : syl[i]; i += n; }
+  return out;
+}
+// bộ gõ đôi khi chọn từ ít gặp cùng âm (hanyu → 韩语): đổi sang từ HSK cùng pinyin nếu có
+async function pyFix(h){
+  const idx = pyIndex(), toks = await trSeg(h);
+  return toks.map(x => { if (x.x != null || BYH[x.h] || !x.p) return x.x ?? x.h;
+    const e = idx[pyNorm(x.p).replace(/[^a-z]/g, "")]; return e && e.h.length === x.h.length ? e.h : x.h; }).join("");
+}
+async function pyToHan(t){
+  let local = false; // đổi song song mọi vế câu
+  const hs = await Promise.all(pyClauses(t).map(async c => { if (!c.py) return c.p; let h; try { h = await pyFix(await pyGoogle(c.py)); } catch(e){ h = pyLocal(c.py); local = true; } return h + c.p; }));
+  return {h: hs.join(""), local};
+}
+
+// ---- Loa: đọc câu vừa nhập (đúng ngôn ngữ); micro: nhập bằng giọng nói (Web Speech API của trình duyệt)
+let trCur = {t: "", lang: "", zh: ""};
+function speakLang(t, lang){
+  t = (t || "").trim(); if (!t) return;
+  if (lang === "zh") return speak(t);
+  try { const u = new SpeechSynthesisUtterance(t), code = lang === "vi" ? "vi" : "en";
+    u.lang = code === "vi" ? "vi-VN" : "en-US"; u.rate = .95;
+    const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(code)); if (v) u.voice = v;
+    else if (code === "vi") toast(tr("Máy này chưa có giọng đọc tiếng Việt", "This device has no Vietnamese voice"));
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch(e){ toast(tr("Trình duyệt này chưa hỗ trợ đọc", "This browser can't read aloud")); }
+}
+$("tr-say").onclick = async () => {
+  const t = $("tr-in").value.trim();
+  if (!t) return toast(tr("Hãy nhập câu cần nghe", "Type something to listen to"));
+  if (HAN.test(t)) return speak(t);
+  if (isPinyin(t)){ if (trCur.t === t && trCur.zh) return speak(trCur.zh); await extLoad(); const r = await pyToHan(t); return speak(r.h); }
+  speakLang(t, VI_ONLY.test(t) || /[àáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/i.test(t) ? "vi" : trCur.t === t && trCur.lang ? trCur.lang : "en");
+};
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let trRec = null;
+try { const l = localStorage.getItem("hsk-miclang"); if (l) $("tr-miclang").value = l; } catch(e){}
+$("tr-miclang").onchange = () => { try { localStorage.setItem("hsk-miclang", $("tr-miclang").value); } catch(e){} if (trRec){ trRec.stop(); } };
+$("tr-mic").onclick = () => {
+  if (!SR) return toast(tr("Trình duyệt này chưa hỗ trợ nhập bằng giọng nói. Hãy dùng Chrome, Edge hoặc Safari.", "This browser doesn't support voice input. Try Chrome, Edge or Safari."));
+  if (trRec){ trRec.stop(); return; }
+  const rec = new SR(), base = $("tr-in").value.replace(/\s+$/, ""), lang = $("tr-miclang").value, sep = base && !/^zh/.test(lang) ? " " : "";
+  rec.lang = lang; rec.interimResults = true; rec.continuous = true;
+  rec.onresult = e => { let txt = ""; for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + (/^zh/.test(lang) ? "" : " ");
+    $("tr-in").value = (base + sep + txt.trim()).slice(0, TR_MAX); $("tr-in").dispatchEvent(new Event("input")); };
+  rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") toast(tr("Hãy cho phép web dùng micro trong cài đặt trình duyệt", "Allow microphone access in your browser settings")); else if (e.error !== "aborted" && e.error !== "no-speech") toast(tr("Không nghe rõ, thử lại nhé", "Couldn't hear that, please try again")); };
+  rec.onend = () => { trRec = null; $("tr-mic").classList.remove("on"); $("tr-mic").setAttribute("aria-pressed", "false"); };
+  try { rec.start(); trRec = rec; $("tr-mic").classList.add("on"); $("tr-mic").setAttribute("aria-pressed", "true"); toast(tr("Đang nghe… bấm micro lần nữa để dừng", "Listening… tap the mic again to stop")); }
+  catch(e){ toast(tr("Chưa bật được micro", "Couldn't start the microphone")); }
+};
+
+async function trGo(auto){
+  let text = $("tr-in").value.slice(0, TR_MAX).trim(), fromPy = null;
+  if (!text){ trLast = ""; $("tr-out").hidden = $("tr-all").hidden = true; $("tr-msg").textContent = auto ? "" : tr("Hãy nhập câu hoặc đoạn văn cần dịch.", "Type a sentence or paragraph to translate."); return; }
+  if (trBusy){ trAgain = true; return; } // đang dịch: dịch lại bản mới nhất khi xong
+  if (text === trLast) return; trLast = text;
+  trBusy = true; $("tr-msg").textContent = tr("Đang dịch…", "Translating…");
+  if (isPinyin(text)){ await extLoad(); fromPy = await pyToHan(text); text = fromPy.h; }
+  const zhSrc = (text.match(/[㐀-鿿]/g) || []).length >= Math.max(1, (text.match(/[A-Za-zÀ-ỹ]/g) || []).length / 3);
+  // mỗi câu một dòng để Google trả về từng câu (dịch theo câu); xuống dòng thật = hai dấu xuống dòng (giữ đoạn)
+  const prep = text.replace(/\n\s*/g, "\n\n").replace(/([。！？；!?]|\.(?=\s))[ \t]*(?=\S)/g, "$1\n"), PAR = o => /\n\s*\n/.test(o);
+  let rows = [], src = zhSrc ? "zh" : "", failed = false;
+  try {
+    if (zhSrc){
+      const [vi, en] = await Promise.all([trApi(prep, "zh-CN", "vi"), trApi(prep, "zh-CN", "en")]);
+      rows = trAlign(vi.segs, en.segs).map(r => ({zh: r.o, vi: r.a, en: r.b, par: PAR(r.o)}));
+    } else {
+      // gọi song song cả ba chiều rồi chọn bản cần (nhanh hơn chờ đoán ngôn ngữ xong mới dịch tiếp)
+      const [zh, toVi, toEn] = await Promise.all([trApi(prep, "auto", "zh-CN"), trApi(prep, "auto", "vi").catch(() => null), trApi(prep, "auto", "en").catch(() => null)]);
+      src = /^en/.test(zh.src) ? "en" : "vi";
+      const other = (src === "en" ? toVi : toEn) || await trApi(prep, src, src === "en" ? "vi" : "en");
+      rows = trAlign(zh.segs, other.segs).map(r => ({zh: r.a, [src]: r.o, [src === "en" ? "vi" : "en"]: r.b, par: PAR(r.o)}));
+    }
+  } catch(e){ failed = true; }
+  if (failed){
+    if (!zhSrc){ trDone(); $("tr-msg").textContent = tr("Chưa dịch được. Kiểm tra kết nối mạng rồi thử lại sau ít phút.", "Couldn't translate. Check your connection and try again in a few minutes."); $("tr-out").hidden = $("tr-all").hidden = true; return; }
+    $("tr-msg").textContent = tr("Chưa lấy được bản dịch (mạng hoặc dịch vụ dịch đang bận), dưới đây là pinyin. Thử lại sau ít phút.", "Couldn't get a translation (network or service busy); here is the pinyin. Try again in a few minutes.");
+    rows = text.split(/(?<=[。！？!?\n])/).filter(x => x.trim()).map(x => ({zh: x, par: /\n/.test(x)}));
+  }
+  // tách từ + pinyin cho từng câu tiếng Trung
+  for (const r of rows) r.toks = await trSeg(r.zh || "");
+  const L = {zh: tr("Tiếng Trung", "Chinese"), vi: tr("Tiếng Việt", "Vietnamese"), en: tr("Tiếng Anh", "English")};
+  trCur = {t: $("tr-in").value.trim(), lang: zhSrc ? "zh" : src, zh: fromPy ? fromPy.h : ""};
+  $("tr-dir").textContent = fromPy ? `Pinyin → ${L.zh} → ${L.vi} · ${L.en}` : zhSrc ? `${L.zh} → ${L.vi} · ${L.en}` : `${L[src]} → ${L.zh}`;
+  if (fromPy && !failed) $("tr-msg").textContent = fromPy.local ? tr("Chữ Hán được đoán từ pinyin theo từ điển của web (chưa kết nối được bộ gõ), nên kiểm tra lại.", "Characters were guessed from the pinyin with this site's dictionary (input tool unavailable); please double-check.") : tr("Chữ Hán được đổi từ pinyin bằng bộ gõ, nên kiểm tra lại cho đúng ý.", "Characters were converted from pinyin by an input tool; check they match what you meant.");
+  const showRows = rows.filter(r => r.toks.some(x => x.x == null));
+  $("tr-rows").innerHTML = showRows.map(r => `<div class="trrow"><div class="zhl">${trRuby(r.toks)}</div><button type="button" class="say" data-zh="${escH(r.zh.trim())}" aria-label="${tr("Nghe câu", "Listen")}">${SPK}</button>`
+    + (r.vi ? `<div class="tl"><i>VI</i><span>${escH(r.vi.trim())}</span></div>` : "") + (r.en ? `<div class="tl en"><i>EN</i><span>${escH(r.en.trim())}</span></div>` : "") + `</div>`).join("");
+  const join = (k, f) => rows.map(r => { const v = (f ? f(r) : r[k] || "").trim(); return v ? v + (r.par ? "\n" : k === "zh" ? "" : " ") : (r.par ? "\n" : ""); }).join("").replace(/ +\n/g, "\n").trim();
+  const full = [["zh", L.zh, join("zh"), "zh"], ["py", "Pinyin", join("py", r => trPyText(r.toks)), ""], ["vi", L.vi, join("vi"), ""], ["en", L.en, join("en"), ""]].filter(x => x[2]);
+  $("tr-full").innerHTML = full.map(([k, name, t, c]) => `<div class="blk"><div class="hd"><b>${name}</b><span>${k !== "py" ? `<button type="button" data-speak="${k}" aria-label="${tr("Nghe", "Listen")}">${tr("Nghe", "Listen")}</button> ` : ""}<button type="button" data-copy="${k}">${tr("Chép", "Copy")}</button></span></div><div class="tx ${c}" data-tx="${k}">${escH(t)}</div></div>`).join("");
+  $("tr-out").hidden = !showRows.length; $("tr-all").hidden = false;
+  if ($("tr-msg").textContent === tr("Đang dịch…", "Translating…")) $("tr-msg").textContent = "";
+  trDone();
+}
+function trDone(){ trBusy = false; if (trAgain){ trAgain = false; trGo(true); } }
+// ghép hai bản dịch theo câu gốc; lệch câu thì gộp thành một dòng
+function trAlign(A, B){
+  const key = s => s.replace(/\s+/g, "");
+  if (A.length === B.length && A.every((x, i) => key(x.o) === key(B[i].o))) return A.map((x, i) => ({o: x.o, a: x.t, b: B[i].t}));
+  return [{o: A.map(x => x.o).join(""), a: A.map(x => x.t).join(""), b: B.map(x => x.t).join("")}];
+}
 
 // ===== 5d. NGỮ PHÁP: bài học theo cấp, luyện tập tự sinh, bài tập tổng hợp
 let GRAM = null, gLv = 1;
