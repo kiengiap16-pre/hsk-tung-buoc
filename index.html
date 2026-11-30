@@ -77,6 +77,14 @@ header .btn{padding:10px 16px;font-size:.9rem;box-shadow:0 3px 0 color-mix(in sr
 .sheet-meta .hv{font-size:.85rem;color:var(--soft)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--soft);border-top:1px solid var(--line);padding-top:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.pick{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.pick-lab{font-size:.85rem;font-weight:700;color:var(--soft)}
+.pick-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pick-row button{font-family:var(--han);font-size:1.15rem;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;padding:0}
+.pick-row button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.pick-row input{font-family:var(--han);font-size:1.05rem;width:112px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.pick-row input::placeholder{font-family:Montserrat,sans-serif;font-size:.8rem}
+.pick-msg{font-size:.8rem;color:var(--soft);min-height:1em}
 /* dải số liệu */
 .band{background:var(--band);color:var(--band-ink)}
 .band .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding-block:28px}
@@ -186,17 +194,25 @@ footer .wrap{display:grid;gap:10px}
         </div>
         <p class="note">Học ngay không cần tài khoản. Muốn học trên nhiều máy thì đăng nhập bằng Google hoặc username.</p>
       </div>
-      <div class="sheet" aria-label="Ví dụ trang học chữ 想">
+      <div class="sheet" aria-label="Ví dụ trang học chữ Hán">
         <div class="tzg">
           <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/></svg>
           <svg class="char" id="hero-char" viewBox="0 0 1024 1024" role="img" aria-label="Chữ 想 viết theo thứ tự nét"><g transform="translate(0,900) scale(1,-1)" id="strokes"></g></svg>
           <button class="replay" id="replay" aria-label="Xem lại thứ tự nét">↻</button>
         </div>
         <div class="sheet-meta">
-          <div><div class="py">xiǎng</div><div class="vi">muốn · nghĩ · nhớ</div></div>
-          <div class="hv">Hán Việt <b>tưởng</b> · HSK 1 · 13 nét</div>
+          <div><div class="py" id="h-py">xiǎng</div><div class="vi" id="h-vi">muốn · nghĩ · nhớ</div></div>
+          <div class="hv" id="h-hv">Hán Việt <b>tưởng</b> · HSK 1 · 13 nét</div>
         </div>
-        <div class="legend"><span><i style="background:var(--am)"></i>Phần âm <span class="han c-am">相</span> xiāng · tương</span><span><i style="background:var(--yi)"></i>Phần ý <span class="han c-yi">心</span> tim, lòng</span></div>
+        <div class="legend" id="legend"><span><i style="background:var(--am)"></i>Phần âm <span class="han c-am">相</span> xiāng · tương</span><span><i style="background:var(--yi)"></i>Phần ý <span class="han c-yi">心</span> tim, lòng</span></div>
+        <div class="pick">
+          <span class="pick-lab">Thử chữ khác</span>
+          <div class="pick-row" id="pick">
+            <button type="button" aria-pressed="true">想</button><button type="button">你</button><button type="button">好</button><button type="button">妈</button><button type="button">学</button><button type="button">爱</button>
+            <input id="pick-in" maxlength="2" placeholder="Gõ chữ Hán" aria-label="Gõ một chữ Hán để xem" autocomplete="off">
+          </div>
+          <div class="pick-msg" id="pick-msg" aria-live="polite"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -352,7 +368,7 @@ const STROKES = ["M 378 600 Q 403 607 431 612 Q 473 622 479 629 Q 488 636 483 64
 const SEM = [9,10,11,12];
 const g = document.getElementById("strokes");
 g.innerHTML = STROKES.map((d,i) => `<path d="${d}" fill="var(${SEM.includes(i) ? "--yi" : "--am"})"></path>`).join("");
-const paths = [...g.querySelectorAll("path")];
+let paths = [...g.querySelectorAll("path")];
 let timers = [];
 function play(){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -362,6 +378,63 @@ function play(){
 }
 document.getElementById("replay").onclick = play;
 setTimeout(play, 700);
+
+// Thử chữ khác: bấm chữ mẫu hoặc gõ một chữ Hán. Dữ liệu lấy từ app/data (chỉ tải khi cần)
+(function(){
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  let charsP = null; const strokeP = {};
+  const getChars = () => charsP || (charsP = fetch("app/data/chars.json").then(r => r.json()).catch(e => { charsP = null; throw e; }));
+  const getStrokes = L => strokeP[L] || (strokeP[L] = fetch("app/data/strokes" + L + ".json").then(r => r.json()).catch(e => { delete strokeP[L]; throw e; }));
+  const short = m => String(m || "").split(/[;；]/).map(x => x.trim()).filter(x => x && !/^[(~]/.test(x)).slice(0,3).join(" · ") || String(m || "").split(";")[0];
+  const msg = t => { $("pick-msg").textContent = t || ""; };
+  function mark(ch){ document.querySelectorAll("#pick button").forEach(b => b.setAttribute("aria-pressed", b.textContent === ch)); }
+  async function findStrokes(ch, L){
+    if (L) { const s = await getStrokes(L); if (s[ch]) return s[ch]; }
+    for (let i = 1; i <= 6; i++) { if (i === L) continue; const s = await getStrokes(i); if (s[ch]) return s[ch]; }
+    return null;
+  }
+  let busy = 0;
+  async function show(ch){
+    const my = ++busy; mark(ch); msg("Đang tải…");
+    try {
+      const data = await getChars(), all = data.chars, comps = data.comps, info = all[ch];
+      if (!info) { if (my === busy) msg("Chưa có chữ \u201C" + ch + "\u201D. Thử một chữ HSK 1–6 khác nhé."); mark(""); return; }
+      const st = await findStrokes(ch, info.L);
+      if (my !== busy) return;
+      if (!st) { msg("Chữ này chưa có thứ tự nét."); return; }
+      const sem = info.k === "ht" ? (info.sem || st.radStrokes || []) : [];
+      g.innerHTML = st.strokes.map((d,i) => `<path d="${d}" fill="var(${sem.includes(i) ? "--yi" : "--am"})"></path>`).join("");
+      paths = [...g.querySelectorAll("path")];
+      $("hero-char").setAttribute("aria-label", "Chữ " + ch + " viết theo thứ tự nét");
+      $("h-py").textContent = info.py || "";
+      $("h-vi").textContent = short(info.m);
+      $("h-hv").innerHTML = (info.hv ? "Hán Việt <b>" + esc(info.hv) + "</b> · " : "") + "HSK " + info.L + " · " + st.strokes.length + " nét";
+      const part = c => { const x = all[c] || comps[c] || {}; return [x.py, x.hv].filter(Boolean).join(" · "); };
+      let lg = "";
+      if (info.k === "ht" && info.am && info.y) {
+        lg = `<span><i style="background:var(--am)"></i>Phần âm <span class="han c-am">${esc(info.am)}</span> ${esc(part(info.am))}</span><span><i style="background:var(--yi)"></i>Phần ý <span class="han c-yi">${esc(info.y)}</span> ${esc(part(info.y))}</span>`;
+      } else if (info.parts && info.parts.length) {
+        lg = `<span>Ghép từ ${info.parts.map(p => `<span class="han">${esc(p)}</span>${part(p) ? " " + esc(part(p)) : ""}`).join(" + ")}</span>`;
+      } else {
+        lg = `<span>${info.k === "tg" ? "Chữ tượng hình, không tách phần âm và phần ý" : "Chữ đơn, không tách phần âm và phần ý"}</span>`;
+      }
+      $("legend").innerHTML = lg;
+      msg(""); play();
+    } catch(e) { if (my === busy) msg("Không tải được dữ liệu. Kiểm tra mạng rồi thử lại."); }
+  }
+  $("pick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { $("pick-in").value = ""; show(b.textContent); } });
+  const inp = $("pick-in");
+  let composing = false;
+  inp.addEventListener("compositionstart", () => composing = true);
+  inp.addEventListener("compositionend", () => { composing = false; tryInput(); });
+  inp.addEventListener("input", () => { if (!composing) tryInput(); });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") tryInput(true); });
+  function tryInput(force){
+    const m = inp.value.match(/[\u3400-\u9fff]/);
+    if (m) show(m[0]); else if (force && inp.value.trim()) msg("Hãy gõ một chữ Hán, ví dụ 我.");
+  }
+})();
 
 // Bảng cấp: số liệu chuẩn + số từ có trong web
 const LV = [[1,500,300,269,506],[2,772,300,199,750],[3,973,300,140,953],[4,1000,300,116,972],[5,1071,300,98,1059],[6,1140,300,86,1123]];
