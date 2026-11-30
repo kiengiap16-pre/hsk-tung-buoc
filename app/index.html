@@ -2549,27 +2549,50 @@ async function mmDict(text, sl, tl){
   }
   return {segs, src: sl};
 }
-async function trApi(text, sl, tl){ try { return await gDict(text, sl, tl); } catch(e){ return await mmDict(text, sl, tl); } }
+const TR_CACHE = new Map(); // nhớ bản dịch đã có: gõ lại / xoá bớt chữ thì hiện ngay
+async function trApi(text, sl, tl){ const k = sl + "|" + tl + "|" + text; if (TR_CACHE.has(k)) return TR_CACHE.get(k);
+  const p = gDict(text, sl, tl).catch(() => mmDict(text, sl, tl)); TR_CACHE.set(k, p); p.catch(() => TR_CACHE.delete(k));
+  if (TR_CACHE.size > 200) TR_CACHE.delete(TR_CACHE.keys().next().value); return p; }
 
 // tách câu tiếng Trung thành từ (ghép dài nhất): ưu tiên từ HSK, chữ lạ thì tra từ điển mở rộng
+let CDTOP = null, cdtopP = null, TR_KNOWN = null; // ~30.000 từ ghép ngoài HSK thông dụng {từ: pinyin} (build/cdtop.py)
+const cdtopLoad = () => cdtopP ||= fetch("data/cdtop.json").then(r => r.json()).then(j => CDTOP = j).catch(() => CDTOP = {});
 async function trSeg(t){
-  searchIndex(); await extLoad();
+  searchIndex(); await Promise.all([extLoad(), cdtopLoad()]);
+  // chữ không thuộc từ HSK nào: tải song song phần từ điển mở rộng của riêng các chữ đó
+  if (!TR_KNOWN){ TR_KNOWN = new Set(); for (const k in BYH) for (const c of k) TR_KNOWN.add(c); for (const k in CDTOP) for (const c of k) TR_KNOWN.add(c); }
+  const rare = [...new Set([...t].filter(c => HAN.test(c) && !TR_KNOWN.has(c) && !CHARS[c]))];
+  await Promise.all([...rare.map(c => cdShard(c)), ensureChars(rare.join(""), 0)]);
+  const hskEnd = q => { for (let n = Math.min(t.length, q + 6); n > q + 1; n--) if (BYH[t.slice(q, n)]) return n; return 0; };
   const out = []; let i = 0;
   while (i < t.length){
     if (!HAN.test(t[i])){ let j = i; while (j < t.length && !HAN.test(t[j])) j++; out.push({x: t.slice(i, j)}); i = j; continue; }
     let j = Math.min(t.length, i + 6); while (j > i + 1 && !BYH[t.slice(i, j)]) j--;
     let w = BYH[t.slice(i, j)] ? {h: t.slice(i, j), p: BYH[t.slice(i, j)].p, k: BYH[t.slice(i, j)].k || t.slice(i, j)} : null;
-    if (!w || j === i + 1){ // không có từ HSK dài hơn một chữ: thử từ điển mở rộng (cả phồn thể)
-      const s = await cdShard(t[i]); let m = Math.min(t.length, i + 8);
-      const hskAt = q => { for (let n = Math.min(t.length, q + 6); n > q + 1; n--) if (BYH[t.slice(q, n)]) return true; return false; };
-      for (; m > i + (w ? 1 : 0); m--){ if (w && [...Array(m - i - 1)].some((_, d) => hskAt(i + 1 + d))) continue; let e = s[t.slice(i, m)]; if (typeof e === "string"){ const k = e; e = (await cdShard(k))[k]; if (Array.isArray(e)) { w = {h: t.slice(i, m), p: e[2][0][1], k}; break; } } else if (Array.isArray(e)){ w = {h: t.slice(i, m), p: e[2][0][1], k: "c~" + t.slice(i, m)}; break; } }
-      if (m > i + 1) j = m;
+    // từ ghép thông dụng ngoài HSK dài hơn (慢慢, 长城, 名胜古迹), trừ khi đè lên một từ HSK phía sau (做作|业 ≠ 做|作业)
+    for (let m = Math.min(t.length, i + 6); m > (w ? j : i + 1); m--){
+      const c = t.slice(i, m); if (!CDTOP[c]) continue;
+      if ([...Array(m - i - 1)].some((_, d) => hskEnd(i + 1 + d) > m)) continue;
+      w = {h: c, p: CDTOP[c], k: "c~" + c}; j = m; break;
     }
-    if (!w){ await ensureChars(t[i], 0); w = {h: t[i], p: CHARS[t[i]]?.py || "", k: CHARS[t[i]] ? t[i] : ""}; j = i + 1; }
+    if (!w && rare.includes(t[i])){ // chữ hiếm: tra phần từ điển mở rộng đã tải (cả phồn thể)
+      const s = await cdShard(t[i]);
+      for (let m = Math.min(t.length, i + 8); m > i; m--){ let e = s[t.slice(i, m)];
+        if (typeof e === "string"){ const k = e; e = (await cdShard(k))[k]; if (Array.isArray(e)){ w = {h: t.slice(i, m), p: e[2][0][1], k}; j = m; break; } }
+        else if (Array.isArray(e)){ w = {h: t.slice(i, m), p: e[2][0][1], k: "c~" + t.slice(i, m)}; j = m; break; } }
+    }
+    if (!w){ w = {h: t[i], p: CHARS[t[i]]?.py || "", k: CHARS[t[i]] ? t[i] : ""}; j = i + 1; }
     out.push({...w, h: t.slice(i, j)}); i = j;
   }
+  // chữ đa âm đứng một mình: chọn cách đọc thông dụng hơn (từ điển HSK xếp cách đọc hiếm lên trước)
+  out.forEach((x, n) => { if (x.x != null || x.h.length !== 1) return;
+    const prev = out[n - 1], next = out[n + 1];
+    if (POLY1[x.h]) x.p = POLY1[x.h];
+    if (x.h === "地") x.p = prev && prev.x == null && prev.h.length >= 2 && !/地/.test(prev.h) ? "de" : "dì"; // 认真地 → de, 在地上 → dì
+  });
   return out;
 }
+const POLY1 = {"只": "zhǐ", "重": "zhòng", "量": "liàng", "空": "kōng"};
 const pyJoin = p => p.trim().replace(/\s+(?=[aoeāáǎàōóǒòēéěè])/gi, "'").replace(/\s+/g, ""); // dì èr → dì'èr
 const trPyText = toks => toks.map(x => x.x != null ? x.x.replace(/[，、]/g, ", ").replace(/[。]/g, ". ").replace(/[！]/g, "! ").replace(/[？]/g, "? ").replace(/[：]/g, ": ").replace(/[；]/g, "; ") : pyJoin(x.p) + " ").join("").replace(/ +([,.!?:;])/g, "$1").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
 const trRuby = toks => toks.map(x => x.x != null ? (x.x.trim() ? `<span class="tpunct">${escH(x.x.trim())}</span>` : "")
@@ -2579,12 +2602,13 @@ const SPK = `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="n
 function trInit(){
   if (trReady) return; trReady = true;
   try { const v = localStorage.getItem("hsk-trans"); if (v && !$("tr-in").value) $("tr-in").value = v; } catch(e){}
+  extLoad().then(() => searchIndex()); cdtopLoad(); // nạp sẵn từ điển để lần dịch đầu không phải chờ
   trCount(); if ($("tr-in").value.trim()) trGo(true);
 }
 function trCount(){ $("tr-count").textContent = `${$("tr-in").value.length} / ${TR_MAX}`; }
 // tự dịch khi ngừng gõ một chút (không cần bấm nút); dán thì dịch ngay
 $("tr-in").addEventListener("input", e => { trCount(); try { localStorage.setItem("hsk-trans", $("tr-in").value.slice(0, TR_MAX)); } catch(e){}
-  clearTimeout(trTimer); trTimer = setTimeout(() => trGo(true), e.inputType === "insertFromPaste" ? 30 : 400); });
+  clearTimeout(trTimer); trTimer = setTimeout(() => trGo(true), e.inputType === "insertFromPaste" ? 0 : 250); });
 $("tr-in").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); clearTimeout(trTimer); trLast = ""; trGo(); } });
 $("tr-clear").onclick = () => { clearTimeout(trTimer); trLast = ""; $("tr-in").value = ""; trCount(); $("tr-out").hidden = $("tr-all").hidden = true; $("tr-msg").textContent = ""; try { localStorage.removeItem("hsk-trans"); } catch(e){} $("tr-in").focus(); };
 $("tr-rows").onclick = e => {
@@ -2640,13 +2664,16 @@ function pyLocal(py){
     const e = idx[syl.slice(i, i + n).join("")]; out += e ? e.h : syl[i]; i += n; }
   return out;
 }
+// bộ gõ đôi khi chọn từ ít gặp cùng âm (hanyu → 韩语): đổi sang từ HSK cùng pinyin nếu có
+async function pyFix(h){
+  const idx = pyIndex(), toks = await trSeg(h);
+  return toks.map(x => { if (x.x != null || BYH[x.h] || !x.p) return x.x ?? x.h;
+    const e = idx[pyNorm(x.p).replace(/[^a-z]/g, "")]; return e && e.h.length === x.h.length ? e.h : x.h; }).join("");
+}
 async function pyToHan(t){
-  let out = "", local = false;
-  for (const c of pyClauses(t)){
-    if (c.py){ let h; try { h = await pyGoogle(c.py); } catch(e){ h = pyLocal(c.py); local = true; } out += h; }
-    out += c.p;
-  }
-  return {h: out, local};
+  let local = false; // đổi song song mọi vế câu
+  const hs = await Promise.all(pyClauses(t).map(async c => { if (!c.py) return c.p; let h; try { h = await pyFix(await pyGoogle(c.py)); } catch(e){ h = pyLocal(c.py); local = true; } return h + c.p; }));
+  return {h: hs.join(""), local};
 }
 
 // ---- Loa: đọc câu vừa nhập (đúng ngôn ngữ); micro: nhập bằng giọng nói (Web Speech API của trình duyệt)
@@ -2701,8 +2728,10 @@ async function trGo(auto){
       const [vi, en] = await Promise.all([trApi(prep, "zh-CN", "vi"), trApi(prep, "zh-CN", "en")]);
       rows = trAlign(vi.segs, en.segs).map(r => ({zh: r.o, vi: r.a, en: r.b, par: PAR(r.o)}));
     } else {
-      const zh = await trApi(prep, "auto", "zh-CN"); src = /^en/.test(zh.src) ? "en" : "vi";
-      const other = await trApi(prep, src, src === "en" ? "vi" : "en");
+      // gọi song song cả ba chiều rồi chọn bản cần (nhanh hơn chờ đoán ngôn ngữ xong mới dịch tiếp)
+      const [zh, toVi, toEn] = await Promise.all([trApi(prep, "auto", "zh-CN"), trApi(prep, "auto", "vi").catch(() => null), trApi(prep, "auto", "en").catch(() => null)]);
+      src = /^en/.test(zh.src) ? "en" : "vi";
+      const other = (src === "en" ? toVi : toEn) || await trApi(prep, src, src === "en" ? "vi" : "en");
       rows = trAlign(zh.segs, other.segs).map(r => ({zh: r.a, [src]: r.o, [src === "en" ? "vi" : "en"]: r.b, par: PAR(r.o)}));
     }
   } catch(e){ failed = true; }
