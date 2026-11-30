@@ -204,6 +204,8 @@ button.say{width:44px;height:44px;border-radius:99px;padding:0;display:grid;plac
 .nm-alts button{font-family:var(--font-han);font-size:1.05rem;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:2px 7px;color:var(--ink);font-weight:400}
 .nm-alts button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--bg)}
 .nm-alts span{flex-basis:100%;font-size:.72rem;color:var(--muted)}
+.nmcomp{display:grid;gap:6px;border:1px dashed var(--line);border-radius:12px;padding:10px;margin-bottom:4px}
+.nmcomp .wchips{display:flex;flex-wrap:wrap;gap:6px}.nmcomp .drow{grid-template-columns:auto auto;padding:6px 10px}
 .lvb{font-size:.72rem;font-weight:700;border-radius:99px;padding:3px 8px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
 .wd-head{justify-items:center;text-align:center}
 .wd-han{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
@@ -1011,6 +1013,7 @@ nav.tabs button[aria-current="true"] .ic{background:transparent}
 <div class="toast" id="toast" hidden></div>
 
 <script src="i18n.js?v=2"></script>
+<script src="names.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.2/dist/hanzi-writer.min.js"></script>
 <script src="firebase-config.js?v=5"></script>
 <script type="module" src="account.js?v=8"></script>
@@ -2163,19 +2166,22 @@ async function cdLookup(q, skip){
     const r = await cdGet(q); if (r) out.set(r.h, [100, cdWord(r.h, r.e)]);
     for (const w of await cdStarts(q, 30)) if (!out.has(w.h)) out.set(w.h, [50, w]);
   } else {
-    const ql = q.toLowerCase().replace(/\s+/g, " "), u = unacc(ql).replace(/[^a-z0-9 ]/g, "").trim(), uz = u.replace(/ /g, "");
+    const ql = q.normalize("NFC").toLowerCase().replace(/\s+/g, " "), u = unacc(ql).replace(/[^a-z0-9 ]/g, "").trim(), uz = u.replace(/ /g, "");
+    const acc = unacc(ql) !== ql; // có dấu: ưu tiên khoá đúng dấu (mua ≠ mưa)
     if (uz.length < 2) return [];
     const rows = [...await csRows(u)]; if (uz !== u) rows.push(...await csRows(uz));
-    rows.forEach((x, i) => { const k = unacc(x[0]); let sc = 0;
-      if (k === u || k === uz) sc = 90 + (x[0] === ql ? 5 : 0);
-      else if (u.length >= 3 && (k.startsWith(u + " ") || k.startsWith(uz))) sc = 40;
-      else if (u.length >= 3 && k.startsWith(u)) sc = 30;
+    rows.forEach((x, i) => { const k = unacc(x[0]), xl = x[0].normalize("NFC").toLowerCase(); let sc = 0;
+      if (k === u || k === uz) sc = !acc ? 90 : xl === ql || xl.replace(/ /g, "") === ql.replace(/ /g, "") ? 95 : 35;
+      else if (u.length >= 3 && (k.startsWith(u + " ") || k.startsWith(uz))) sc = !acc || xl.startsWith(ql) ? 40 : 15;
+      else if (u.length >= 3 && k.startsWith(u)) sc = !acc || xl.startsWith(ql) ? 30 : 12;
       if (!sc) return; sc -= i / rows.length;
       const o = out.get(x[1]); if (!o || o[0] < sc) out.set(x[1], [sc, {h: x[1], p: x[2], v: x[3], k: "c~" + x[1], cd: true, L: 0}]); });
   }
-  const res = [...out.values()].filter(x => !skip.has(x[1].h)).sort((a, b) => b[0] - a[0]).slice(0, 30).map(x => x[1]);
+  const all = [...out.values()].filter(x => !skip.has(x[1].h)).sort((a, b) => b[0] - a[0]), top = all.length ? all[0][0] : 0;
+  const res = all.slice(0, 30).map(x => x[1]); res.top = top;
   // bản tiếng Anh: lấy nghĩa tiếng Anh từ mục từ điển đầy đủ
-  return EN ? Promise.all(res.map(async w => { if (w.en) return w; const r = await cdGet(w.h).catch(() => null); return r ? cdWord(r.h, r.e) : w; })) : res;
+  if (!EN) return res;
+  const en = await Promise.all(res.map(async w => { if (w.en) return w; const r = await cdGet(w.h).catch(() => null); return r ? cdWord(r.h, r.e) : w; })); en.top = top; return en;
 }
 // chữ Hán ngoài HSK 1–6: nạp thông tin cấu tạo khi cần
 async function ensureChars(str, deep = 1){
@@ -2186,56 +2192,66 @@ async function ensureChars(str, deep = 1){
 }
 function searchIndex(){ if (SEARCH) return SEARCH;
   WORDS.forEach(w => BYH[w.h] = BYH[w.h] || w);
-  return SEARCH = WORDS.concat(EXTALL).map(w => ({w, py: unacc(w.p).replace(/\s/g, ""), vi: unacc(w.v), hv: unacc(w.hv)})); }
+  const low = t => (t || "").normalize("NFC").toLowerCase().trim();
+  return SEARCH = WORDS.concat(EXTALL).map(w => ({w, py: unacc(w.p).replace(/\s/g, ""), pyt: low(w.p).replace(/[\s']/g, ""), vi: unacc(w.v), via: low(w.vi || w.v), hv: unacc(w.hv), hva: low(w.hv)})); }
+// Dấu tiếng Việt (ă â ê ô ơ ư đ, dấu hỏi, ngã, nặng) cho biết người dùng gõ tiếng Việt chứ không phải pinyin
+const VI_ONLY = /[ăâêôơưđảẩẳẻểỉỏổởủửỷãẫẵẽễĩõỗỡũữỹạậặẹệịọộợụựỵằầềồờừấắếốớứ]/i;
+// Từ chỉ loại đứng đầu ("con mèo", "cái bàn"): tìm thêm phần sau
+const VI_CLF = ["con", "cái", "chiếc", "quả", "trái", "cây", "cuốn", "quyển", "tờ", "bức", "ngôi", "căn", "đôi", "người", "sự", "việc", "cuộc", "nỗi", "niềm"];
+const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Tìm trong từ HSK. Có dấu thì so đúng dấu (mua ≠ mưa, nói ≠ nội); gõ không dấu thì so không dấu.
+// Điểm: đúng nguyên nghĩa 80–95, đúng Hán Việt 85, pinyin 90; chỉ khớp không dấu hoặc chứa trong nghĩa thì thấp hơn.
 function lookup(q){
-  q = q.trim(); if (!q) return [];
-  const idx = searchIndex(), u = unacc(q), uz = u.replace(/\s/g, ""), han = /[\u4e00-\u9fff]/.test(q), out = [];
+  q = q.normalize("NFC").trim(); if (!q) return [];
+  const idx = searchIndex(), ql = q.toLowerCase().replace(/\s+/g, " "), u = unacc(ql), uz = u.replace(/\s/g, ""), qz = ql.replace(/[\s']/g, "");
+  const han = /[㐀-鿿]/.test(q), acc = u !== ql, viOnly = VI_ONLY.test(ql), out = new Map();
+  const first = ql.split(" ")[0], rest = VI_CLF.includes(first) && ql.includes(" ") ? ql.slice(first.length + 1) : "";
+  const wordRe = t => new RegExp(`(^|[\\s,;(/])${reEsc(t)}($|[\\s,;)/])`);
+  const reA = wordRe(ql), reU = wordRe(u), reR = rest && wordRe(rest);
   for (const x of idx){
     let sc = 0;
     if (han){ if (x.w.h === q) sc = 100; else if (x.w.h.startsWith(q)) sc = 60; else if (x.w.h.includes(q)) sc = 40; }
     else {
-      if (x.py === uz) sc = 90; else if (x.py.startsWith(uz)) sc = 50;
-      if (x.hv === u) sc = Math.max(sc, 85); else if (x.hv.startsWith(u)) sc = Math.max(sc, 45);
-      const vi = x.vi.split(/[;,]\s*/); if (vi.includes(u)) sc = Math.max(sc, 80); else if (x.vi.includes(u)) sc = Math.max(sc, 30);
-      const en = (DICT[x.w.L]?.[x.w.h]?.[0] || "").toLowerCase(); if (u.length > 2 && en.includes(u)) sc = Math.max(sc, en.split(/[;,] ?/).some(e => e.replace(/^to /, "") === u) ? 70 : 20);
+      // pinyin: gõ có thanh điệu thì so đúng thanh; chữ chỉ có ở tiếng Việt thì bỏ qua pinyin
+      if (!viOnly){ if (acc){ if (x.pyt === qz) sc = 90; else if (x.py === uz) sc = 40; } else if (x.py === uz) sc = 90; else if (uz.length > 1 && x.py.startsWith(uz)) sc = 50; }
+      const vis = x.via.split(/[;,]\s*/).map(t => t.replace(/\s*\(.*?\)\s*/g, " ").trim());
+      if (acc){
+        if (x.hva === ql) sc = Math.max(sc, 85); else if (x.hv === u) sc = Math.max(sc, 35);
+        if (vis.includes(ql)) sc = Math.max(sc, 92 - vis.indexOf(ql) * 2); else if (reA.test(x.via)) sc = Math.max(sc, 55); else if (vis.some(t => unacc(t) === u)) sc = Math.max(sc, 30);
+        if (reR && vis.includes(rest)) sc = Math.max(sc, 75); else if (reR && reR.test(x.via)) sc = Math.max(sc, 45);
+      } else {
+        // gõ không dấu: từ vốn không dấu (mua, ngon) đứng trước từ chỉ trùng khi bỏ dấu (mưa, ngôn)
+        if (x.hva === ql) sc = Math.max(sc, 87); else if (x.hv === u) sc = Math.max(sc, 84); else if (u.length > 1 && x.hv.startsWith(u + " ")) sc = Math.max(sc, 45);
+        const vu = vis.map(unacc); if (vis.includes(ql)) sc = Math.max(sc, 88); else if (vu.includes(u)) sc = Math.max(sc, 80); else if (reU.test(x.vi)) sc = Math.max(sc, 30);
+      }
+      const en = (DICT[x.w.L]?.[x.w.h]?.[0] || "").toLowerCase();
+      if (u.length > 2 && !viOnly && en){ const es = en.split(/[;,] ?/).map(e => e.replace(/^to /, "").replace(/\s*\(.*?\)\s*/g, " ").trim());
+        if (es.includes(ql)) sc = Math.max(sc, 70); else if (wordRe(ql).test(en)) sc = Math.max(sc, 20); }
     }
-    if (sc) out.push([sc - x.w.L * 0.5, x.w]);
+    if (sc){ const k = x.w.k || x.w.h, v = sc - x.w.L * 0.5 - (x.w.ext ? 3 : 0), o = out.get(k); if (!o || o[0] < v) out.set(k, [v, x.w]); }
   }
-  return out.sort((a, b) => b[0] - a[0]).slice(0, 40).map(x => x[1]);
+  const res = [...out.values()].sort((a, b) => b[0] - a[0]).slice(0, 40);
+  const r = res.map(x => x[1]); r.top = res.length ? res[0][0] + res[0][1].L * 0.5 + (res[0][1].ext ? 3 : 0) : 0; return r;
+}
+// Gợi ý ghép từng từ cho cụm tiếng Việt chưa có trong từ điển ("uống nước" → 喝 + 水)
+function composeVi(q){
+  const toks = q.normalize("NFC").toLowerCase().trim().split(/\s+/).filter(Boolean); if (toks.length < 2 || toks.length > 8) return null;
+  const out = []; let i = 0;
+  while (i < toks.length){ let hit = null;
+    for (let n = Math.min(3, toks.length - i); n >= 1 && !hit; n--){ const part = toks.slice(i, i + n).join(" "), r = lookup(part);
+      if (r.top >= 75 && !/[㐀-鿿]/.test(part)) hit = {t: part, w: r[0], n}; }
+    if (hit){ out.push(hit); i += hit.n; } else if (VI_CLF.includes(toks[i]) || ["thì", "là", "và", "của", "những", "các", "một"].includes(toks[i])) i++; else return null;
+  }
+  return out.length >= 2 ? out : null;
 }
 // --- Dịch họ tên tiếng Việt sang tiếng Trung (theo âm Hán Việt). Dữ liệu: data/names.json (build/names.py)
 // sur = họ, giv = tên đệm + tên, hv = dự phòng (chữ HSK cùng âm Hán Việt). Mỗi phương án: [chữ, pinyin, nghĩa Việt, nghĩa Anh]
-let NAMES = null, NAMES_P = null, NAMES_U = null, nameSel = [], nameQ = "";
-const namesLoad = () => NAMES_P ||= fetch("data/names.json").then(r => r.json()).then(j => {
-  NAMES = j; NAMES_U = {}; // NAMES_U[bảng][khoá không dấu] = các âm có dấu, theo thứ tự trong bảng
-  for (const t of ["sur", "giv", "hv"]){ const m = NAMES_U[t] = {}; for (const k in j[t]){ const u = unacc(k); (m[u] ||= []).includes(k) || m[u].push(k); } }
-  return j; }).catch(() => NAMES = {sur: {}, giv: {}, hv: {}});
-const nmNorm = t => { t = t.normalize("NFC").toLowerCase();
-  const m = {"oà":"òa","oá":"óa","oả":"ỏa","oã":"õa","oạ":"ọa","uỳ":"ùy","uý":"úy","uỷ":"ủy","uỹ":"ũy","uỵ":"ụy"};
-  for (const a in m) if (t.endsWith(a)) return t.slice(0, -2) + m[a]; return t; };
-const nmCap = p => p.charAt(0).toUpperCase() + p.slice(1);
-// các phương án chữ Hán cho một âm tiết; first = vị trí họ
-function nameOpts(tok, first){
-  const k = nmNorm(tok), plain = unacc(k) === k;
-  const order = first ? ["sur", "giv", "hv"] : ["giv", "hv", "sur"], out = [], seen = new Set();
-  for (const t of order) for (const key of plain ? NAMES_U[t][k] || [] : [k]) for (const o of NAMES[t][key] || []){
-    if (seen.has(o[0])) continue; seen.add(o[0]);
-    out.push({h: o[0], p: o[1], m: EN ? o[3] || o[2] : o[2], vi: key, sur: t === "sur", tab: t !== "hv"}); }
-  return out;
-}
-// Trả về danh sách âm tiết + phương án nếu chuỗi trông như họ tên tiếng Việt, không thì null
-// weak = true: vẫn dịch khi âm đầu không có trong bảng họ (dịch theo âm Hán Việt)
-function nameParse(q, weak){
-  let toks = q.trim().split(/\s+/);
-  if (toks.length < 2 || toks.length > 6 || !toks.every(t => /^[a-zA-Zà-ỹÀ-ỸđĐ]+$/.test(t))) return null;
-  const two = toks.length >= 3 && toks[0] + " " + toks[1], tk = two && nmNorm(two); // họ kép: Âu Dương, Tôn Thất…
-  if (two && (NAMES.sur[tk] || (unacc(tk) === tk && NAMES_U.sur[tk]))) toks = [two, ...toks.slice(2)];
-  const opts = toks.map((t, i) => nameOpts(t, i === 0));
-  if (!opts.every(o => o.length)) return null;
-  const strong = opts[0][0].sur && opts.slice(1).filter(o => !o[0].tab).length <= 1;
-  if (!strong && !weak) return null;
-  const parts = toks.map((t, i) => ({t, o: opts[i]})); parts.weak = !strong; return parts;
-}
+let NAMES = null, NAMES_P = null, nameSel = [], nameQ = "";
+const NM = window.HSKNames, nmCap = NM.cap;
+const namesLoad = () => NAMES_P ||= fetch("data/names.json").then(r => r.json()).then(j => NAMES = NM.prep(j)).catch(() => NAMES = NM.prep({sur: {}, giv: {}, hv: {}}));
+// phương án kèm nghĩa theo ngôn ngữ giao diện
+const nameParse = (q, weak) => { const r = NM.parse(NAMES, q, weak); if (r) r.forEach(x => x.o.forEach(o => o.m = EN ? o.en_m || o.vi_m : o.vi_m)); return r; };
+const namePy = NM.py;
 // Trang chi tiết cho một tên: khoá "n~<chữ Hán>~<họ tên tiếng Việt>"
 function nameWordOf(parts, pick, key){
   const han = pick.map(x => x.h).join(""), py = namePy(pick), vn = parts.map(x => x.t).join(" "), name = vn.split(" ").map(nmCap).join(" ");
@@ -2247,11 +2263,6 @@ async function nameWord(key){
   const [, han, vn] = key.split("~"); await namesLoad(); const parts = vn && nameParse(vn, true); if (!parts) return null;
   let rest = han || ""; const pick = parts.map(x => { const o = x.o.find(o => rest.startsWith(o.h)) || x.o[0]; rest = rest.slice(o.h.length); return o; });
   return nameWordOf(parts, pick, key);
-}
-function namePy(arr){ // pinyin kiểu tên: họ viết riêng, tên viết liền (thêm ' trước a/o/e), viết hoa chữ đầu
-  const syl = arr.map(x => x.p.toLowerCase()), sur = nmCap(syl[0]);
-  const giv = syl.slice(1).map((p, i) => (i && /^[aāáǎàoōóǒòeēéěè]/.test(p) ? "'" : "") + p).join("");
-  return giv ? sur + " " + nmCap(giv) : sur;
 }
 async function renderName(q, weak){
   await namesLoad(); const parts = nameParse(q, weak);
@@ -2281,14 +2292,20 @@ const drow = w => `<button class="drow" data-w="${w.k || w.h}"><span class="h">$
 async function renderResults(){
   const q = $("dq").value, r = lookup(q), id = renderResults.id = (renderResults.id || 0) + 1;
   if (!q.trim()){ $("dres").innerHTML = ""; $("dname").innerHTML = ""; return; }
-  let isName = await renderName(q, q.trim().split(/\s+/).every(t => /^[A-ZÀ-ỸĐ]/.test(t))); if (id !== renderResults.id) return;
-  $("dres").innerHTML = r.map(drow).join("") + `<p class="muted dmore" style="margin:0">${tr("Đang tìm thêm trong từ điển…", "Searching the full dictionary…")}</p>`;
+  // đã có từ khớp đúng nghĩa (vd "cái bàn", "Việt Nam") thì không hiện thẻ tên
+  let isName = r.top < 80 && await renderName(q, q.trim().split(/\s+/).every(t => /^[A-ZÀ-ỸĐ]/.test(t)));
+  if (!isName) $("dname").innerHTML = "";
+  if (id !== renderResults.id) return;
+  const comp = r.top < 80 && !isName && composeVi(q);
+  const compHtml = comp ? `<div class="nmcomp"><span class="hint">${tr("Chưa có cụm này trong từ điển. Gợi ý ghép từng từ:", "This phrase isn't in the dictionary. Word-by-word suggestion:")}</span><div class="wchips">${comp.map(c => `<button class="drow" data-w="${c.w.k || c.w.h}"><span class="h">${c.w.h}</span><span class="m"><b>${c.w.p}</b><span>${c.t}</span></span></button>`).join("")}</div><span class="hint">${tr("Ghép lại: ", "Together: ")}<b class="zh">${comp.map(c => c.w.h).join("")}</b> · ${tr("chỉ là gợi ý, nên kiểm tra lại cách nói tự nhiên.", "only a suggestion; check how it is naturally said.")}</span></div>` : "";
+  $("dres").innerHTML = compHtml + r.map(drow).join("") + `<p class="muted dmore" style="margin:0">${tr("Đang tìm thêm trong từ điển…", "Searching the full dictionary…")}</p>`;
   const more = await cdLookup(q, new Set(r.map(w => w.h)));
   if (id !== renderResults.id) return; // người dùng đã gõ tiếp
+  if (isName && more.top >= 94){ isName = false; $("dname").innerHTML = ""; } // từ điển có đúng cụm này (vd "Việt Nam", "Hà Nội")
   if (!isName && !r.length && !more.length) isName = await renderName(q, true); // không có từ nào: thử dịch như tên người
   if (id !== renderResults.id) return;
-  $("dres").innerHTML = r.length || more.length ? r.map(drow).join("") + (more.length ? (r.length ? `<p class="hint dsep">${tr("Từ điển mở rộng (ngoài HSK)", "Extended dictionary (beyond HSK)")}</p>` : "") + more.map(drow).join("") : "")
-    : isName ? "" : `<p class="muted" style="margin:0">${tr(`Không tìm thấy. Thử gõ chữ Hán, pinyin không dấu (ví dụ "xuexi"), nghĩa tiếng Việt hoặc tiếng Anh.`, `Nothing found. Try Chinese characters, pinyin without tones (e.g. "xuexi") or an English meaning.`)}</p>`;
+  $("dres").innerHTML = r.length || more.length ? compHtml + r.map(drow).join("") + (more.length ? (r.length ? `<p class="hint dsep">${tr("Từ điển mở rộng (ngoài HSK)", "Extended dictionary (beyond HSK)")}</p>` : "") + more.map(drow).join("") : "")
+    : compHtml || isName ? compHtml : `<p class="muted" style="margin:0">${tr(`Không tìm thấy. Thử gõ chữ Hán, pinyin không dấu (ví dụ "xuexi"), nghĩa tiếng Việt hoặc tiếng Anh.`, `Nothing found. Try Chinese characters, pinyin without tones (e.g. "xuexi") or an English meaning.`)}</p>`;
 }
 // --- tách pinyin thành âm tiết, rồi thành thanh mẫu + vận mẫu + thanh điệu
 const PY_MARK = {"\u0304":1,"\u0301":2,"\u030c":3,"\u0300":4};

@@ -289,6 +289,7 @@ Duyệt|悦|Yuè|vui mừng|delighted
 Điền|田|Tián|ruộng|field
 Điển|典|Diǎn|kinh điển|classic
 Điệp|蝶|Dié|bươm bướm|butterfly
+Đình|廷|Tíng|triều đình|royal court
 Đình|庭|Tíng|sân, gia đình|courtyard
 Đình|亭|Tíng|đình|pavilion
 Định|定|Dìng|ổn định|settled
@@ -335,8 +336,8 @@ Hiệp|协|Xié|hợp sức|cooperate
 Hiếu|孝|Xiào|hiếu thảo|filial
 Hiểu|晓|Xiǎo|hiểu biết, bình minh|dawn, understand
 Hinh|馨|Xīn|hương thơm|fragrance
-Hoa|华|Huá|tinh hoa|splendid
 Hoa|花|Huā|bông hoa|flower
+Hoa|华|Huá|tinh hoa|splendid
 Hòa|和|Hé|hòa bình|harmony
 Hoà|和|Hé|hòa bình|harmony
 Hóa|化|Huà|biến hóa|transform
@@ -424,6 +425,9 @@ Mơ|梦|Mèng|giấc mơ|dream
 Mộng|梦|Mèng|giấc mơ|dream
 Mỹ|美|Měi|đẹp|beautiful
 Mĩ|美|Měi|đẹp|beautiful
+Mi|薇|Wēi|hoa tường vi|rose
+Mi|眉|Méi|lông mày|eyebrow
+Mi|美|Měi|đẹp|beautiful
 My|嵋|Méi|núi Nga My|Mount Emei
 My|眉|Méi|lông mày|eyebrow
 Na|娜|Nà|thướt tha|graceful
@@ -458,8 +462,8 @@ Oanh|莺|Yīng|chim oanh|oriole
 Phát|发|Fā|phát đạt|prosper
 Phi|菲|Fēi|thơm, đẹp|fragrant
 Phi|飞|Fēi|bay|fly
-Phong|风|Fēng|gió|wind
 Phong|峰|Fēng|đỉnh núi|peak
+Phong|风|Fēng|gió|wind
 Phú|富|Fù|giàu có|wealthy
 Phúc|福|Fú|phúc|blessing
 Phước|福|Fú|phúc (Phúc đọc theo miền Nam)|blessing
@@ -567,9 +571,9 @@ Việt|越|Yuè|vượt qua; nước Việt|surpass; Viet
 Viên|圆|Yuán|tròn đầy|round, complete
 Vinh|荣|Róng|vinh quang|glory
 Vịnh|咏|Yǒng|ngâm vịnh|chant
+Vũ|武|Wǔ|võ, mạnh mẽ|martial
 Vũ|宇|Yǔ|vũ trụ|universe
 Vũ|雨|Yǔ|mưa|rain
-Vũ|武|Wǔ|võ|martial
 Võ|武|Wǔ|võ|martial
 Vương|王|Wáng|vua|king
 Vượng|旺|Wàng|thịnh vượng|prosperous
@@ -756,7 +760,9 @@ for c, v in sorted(chars.items(), key=lambda x: x[1].get("L", 9) or 9):
         lst = hv.setdefault(r, [])
         if len(lst) < 5: lst.append([c, v["py"], (v.get("m") or "").split(";")[0].strip()[:40], ""])
 
-# Thêm chữ ngoài HSK (app/data/cc) cho âm còn thiếu, để họ tên hiếm vẫn có chữ (tối đa 6 chữ mỗi âm)
+# Âm chưa có chữ HSK nào: lấy chữ ngoài HSK (app/data/cc) để họ tên hiếm vẫn có chữ (tối đa 6 chữ mỗi âm).
+# Âm đã có chữ HSK thì không thêm, để tránh chữ hiếm hoặc chữ phồn thể chen vào danh sách lựa chọn.
+has_hsk = set(hv)
 for i in range(8):
     cc = json.load(open(os.path.join(ROOT, f"app/data/cc/{i}.json"), encoding="utf-8"))
     for c, v in cc.items():
@@ -765,7 +771,7 @@ for i in range(8):
         vi_m = m if re.search(r"[^\x00-\x7f]", m) else ""
         for r in re.split(r"[,;/ ]+", v["hv"]):
             r = norm_hv(r)
-            if not r: continue
+            if not r or r in has_hsk: continue
             lst = hv.setdefault(r, [])
             if len(lst) < 6 and not any(x[0] == c for x in lst): lst.append([c, v["py"].split(",")[0].strip(), vi_m, "" if vi_m else m])
 
