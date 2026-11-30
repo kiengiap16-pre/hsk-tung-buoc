@@ -13,12 +13,13 @@
     for (const t of ["sur", "giv", "hv"]){ const m = N.U[t] = {}; for (const k in N[t] || {}){ const u = unacc(k); (m[u] ||= []).includes(k) || m[u].push(k); } }
     return N; }
   // các phương án chữ Hán cho một âm tiết; first = đang ở vị trí họ.
-  // Âm không dấu: nếu người dùng gõ có dấu ở các âm khác thì đây đúng là âm không dấu (Mi, An…), xếp nó lên trước;
-  // nếu cả tên gõ không dấu thì xếp theo thứ tự phổ biến trong bảng (thi → Thị trước Thi).
+  // Tên gõ có dấu: mỗi âm chỉ lấy chữ đúng y âm đã gõ (An chỉ ra 安…, không lẫn Ân/Ấn).
+  // Cả tên gõ không dấu: không biết dấu nên xếp theo thứ tự phổ biến trong bảng (thi → Thị trước Thi).
   function opts(N, tok, first, typedAccents){
     const k = norm(tok), plain = unacc(k) === k;
     const order = first ? ["sur", "giv", "hv"] : ["giv", "sur", "hv"], out = [], seen = new Set();
-    const keys = t => !plain ? [k] : typedAccents ? [k, ...(N.U[t][k] || []).filter(x => x !== k)] : N.U[t][k] || [];
+    // gõ có dấu (kể cả âm không dấu như "An" trong "Nguyễn Văn An"): chỉ dùng đúng âm đã gõ
+    const keys = t => !plain || typedAccents ? [k] : N.U[t][k] || [];
     for (const t of order) for (const key of keys(t)) for (const o of N[t][key] || []){
       if (seen.has(o[0])) continue; seen.add(o[0]);
       out.push({h: o[0], p: o[1], vi_m: o[2], en_m: o[3], vi: key, sur: t === "sur", tab: t !== "hv",
