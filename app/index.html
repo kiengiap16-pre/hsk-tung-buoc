@@ -5,6 +5,25 @@
 <title>HSK Từng Bước</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Cài như app trên điện thoại: Thêm vào Màn hình chính thì chạy toàn màn hình, có biểu tượng và màn hình chờ -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HSK Từng Bước">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-startup-image" href="splash/light-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-1080x2340.png" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/light-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <meta name="theme-color" content="#E3EED4">
 <meta name="color-scheme" content="light dark">
 <script>(function(){var t="light",l="vi";try{t=localStorage.getItem("hsk-theme")||"light";l=localStorage.getItem("hsk-lang")==="en"?"en":"vi"}catch(e){}var d=document.documentElement;d.dataset.theme=t;d.lang=l;if(l==="en")document.title="HSK Từng Bước · Learn Chinese"})();</script>
@@ -571,6 +590,29 @@ nav.tabs button[aria-current="true"] .ic{background:transparent}
 .wl .st{grid-row:span 2;grid-column:3;font-size:.7rem;color:var(--muted);text-align:right}
 .wl .st i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-left:4px;vertical-align:middle}
 .wl .st i.on{background:var(--accent)} .wl .st i.mid{background:var(--gold)}
+/* ---- Cảm giác app trên điện thoại (iPhone): giữ nguyên giao diện, chỉ tinh chỉnh chạm, vùng an toàn, ô gõ ---- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+button,a,label,.opt,summary{touch-action:manipulation}
+nav.tabs,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,svg{-webkit-touch-callout:none}
+header.top{padding-top:max(18px,env(safe-area-inset-top,0px))}
+@media (max-width:699px){
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    nav.tabs{background:color-mix(in srgb,var(--surface) 84%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+  }
+}
+@media (hover:none) and (pointer:coarse){
+  input,textarea,select,.search input,.uname-in input{font-size:max(16px,1em)} /* iPhone tự phóng to trang khi chữ trong ô gõ nhỏ hơn 16px */
+  button{transition:transform .12s ease,opacity .12s ease,background-color .15s ease}
+  button:not(:disabled):active{transform:scale(.97)}
+  nav.tabs button:active{transform:none;opacity:.6}
+}
+@media (display-mode:standalone){
+  html,body{overscroll-behavior-x:none}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+}
 </style>
 
 <div class="wrap">
@@ -3158,3 +3200,21 @@ function dictTab(t){ DT = t; try { localStorage.setItem("hsk-dict-tab", t); } ca
 $("dict-tabs").onclick = e => { const b = e.target.closest("[data-dt]"); if (b) dictTab(b.dataset.dt); };
 dictTab(DT);
 </script>
+<script>
+// Cài như app: đăng ký service worker để mở được khi mất mạng (bản mới trên mạng luôn được ưu tiên)
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").then(reg => {
+      const warm = () => {
+        const urls = performance.getEntriesByType("resource").map(e => e.name)
+          .filter(u => u.startsWith(location.origin) && !u.includes("/audio/"));
+        urls.push(location.pathname);
+        (reg.active || reg.waiting || reg.installing)?.postMessage({type: "warm", urls});
+      };
+      navigator.serviceWorker.ready.then(() => setTimeout(warm, 4000));
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    }).catch(() => {});
+  });
+}
+</script>
+
