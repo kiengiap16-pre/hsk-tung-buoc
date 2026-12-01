@@ -1480,7 +1480,7 @@ addEventListener("popstate", e => {
   navOpen(st, st.b !== NAV_BOOT);
 });
 window.toast = toast;
-function toast(msg){ const t=$("toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,1800); }
+function toast(msg, ms){ const t=$("toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,ms||1800); }
 // Cột phải (máy tính màn rộng): chuỗi ngày, XP, mục tiêu hôm nay, tài khoản
 function renderRail(){
   const el = $("rail"); if (!el || !S.profile) return;
@@ -2740,18 +2740,36 @@ $("tr-say").onclick = async () => {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let trRec = null;
 try { const l = localStorage.getItem("hsk-miclang"); if (l) $("tr-miclang").value = l; } catch(e){}
-$("tr-miclang").onchange = () => { try { localStorage.setItem("hsk-miclang", $("tr-miclang").value); } catch(e){} if (trRec){ trRec.stop(); } };
+$("tr-miclang").onchange = () => { try { localStorage.setItem("hsk-miclang", $("tr-miclang").value); } catch(e){} trMicStop(); };
+// iPhone/iPad khi mở từ biểu tượng ngoài màn hình chính: Apple chưa cho web nhận giọng nói ở chế độ này (bấm nói không ra chữ),
+// nên dùng micro có sẵn trên bàn phím iPhone thay thế
+const IOS_APP = (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches);
+function trMicUi(on){ $("tr-mic").classList.toggle("on", on); $("tr-mic").setAttribute("aria-pressed", on ? "true" : "false"); }
+function trMicStop(){ // dừng ngay: chữ đang hiện đã nằm trong ô, không chờ máy chủ trả kết quả cuối (trước đây gây trễ)
+  const rec = trRec; trRec = null; trMicUi(false);
+  if (!rec) return;
+  rec.onresult = rec.onerror = rec.onend = null;
+  try { rec.abort(); } catch(e){ try { rec.stop(); } catch(e2){} }
+}
 $("tr-mic").onclick = () => {
-  if (!SR) return toast(tr("Trình duyệt này chưa hỗ trợ nhập bằng giọng nói. Hãy dùng Chrome, Edge hoặc Safari.", "This browser doesn't support voice input. Try Chrome, Edge or Safari."));
-  if (trRec){ trRec.stop(); return; }
+  if (trRec) return trMicStop();
+  if (IOS_APP || !SR){
+    const ta = $("tr-in"); ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch(e){}
+    const msg = SR || IOS_APP ? tr("Bấm nút micro 🎙 ở góc dưới bàn phím iPhone để nói. Muốn nói tiếng Trung thì bấm 🌐 trên bàn phím để chuyển sang bàn phím tiếng Trung.", "Tap the 🎙 mic at the bottom of the iPhone keyboard to speak. To speak Chinese, tap 🌐 to switch to a Chinese keyboard.")
+      : tr("Trình duyệt này chưa hỗ trợ nhập bằng giọng nói. Hãy dùng micro trên bàn phím, hoặc Chrome, Edge, Safari.", "This browser doesn't support voice input. Use your keyboard's mic, or Chrome, Edge or Safari.");
+    let h = $("tr-michint");
+    if (!h){ h = document.createElement("p"); h.id = "tr-michint"; h.className = "hint"; h.style.margin = "0"; $("tr-mic").closest(".trbar").after(h); }
+    h.textContent = msg; h.hidden = false; clearTimeout(h.t); h.t = setTimeout(() => h.hidden = true, 15000);
+    return;
+  }
   const rec = new SR(), base = $("tr-in").value.replace(/\s+$/, ""), lang = $("tr-miclang").value, sep = base && !/^zh/.test(lang) ? " " : "";
   rec.lang = lang; rec.interimResults = true; rec.continuous = true;
-  rec.onresult = e => { let txt = ""; for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + (/^zh/.test(lang) ? "" : " ");
+  rec.onresult = e => { if (trRec !== rec) return; let txt = ""; for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + (/^zh/.test(lang) ? "" : " ");
     $("tr-in").value = (base + sep + txt.trim()).slice(0, TR_MAX); $("tr-in").dispatchEvent(new Event("input")); };
   rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") toast(tr("Hãy cho phép web dùng micro trong cài đặt trình duyệt", "Allow microphone access in your browser settings")); else if (e.error !== "aborted" && e.error !== "no-speech") toast(tr("Không nghe rõ, thử lại nhé", "Couldn't hear that, please try again")); };
-  rec.onend = () => { trRec = null; $("tr-mic").classList.remove("on"); $("tr-mic").setAttribute("aria-pressed", "false"); };
-  try { rec.start(); trRec = rec; $("tr-mic").classList.add("on"); $("tr-mic").setAttribute("aria-pressed", "true"); toast(tr("Đang nghe… bấm micro lần nữa để dừng", "Listening… tap the mic again to stop")); }
-  catch(e){ toast(tr("Chưa bật được micro", "Couldn't start the microphone")); }
+  rec.onend = () => { if (trRec === rec){ trRec = null; trMicUi(false); } };
+  try { rec.start(); trRec = rec; trMicUi(true); toast(tr("Đang nghe… bấm micro lần nữa để dừng", "Listening… tap the mic again to stop")); }
+  catch(e){ trRec = null; trMicUi(false); toast(tr("Chưa bật được micro", "Couldn't start the microphone")); }
 };
 
 async function trGo(auto){
