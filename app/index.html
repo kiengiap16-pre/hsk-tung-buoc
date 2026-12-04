@@ -2745,11 +2745,20 @@ $("tr-miclang").onchange = () => { try { localStorage.setItem("hsk-miclang", $("
 // nên dùng micro có sẵn trên bàn phím iPhone thay thế
 const IOS_APP = (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches);
 function trMicUi(on){ $("tr-mic").classList.toggle("on", on); $("tr-mic").setAttribute("aria-pressed", on ? "true" : "false"); }
-function trMicStop(){ // dừng ngay: chữ đang hiện đã nằm trong ô, không chờ máy chủ trả kết quả cuối (trước đây gây trễ)
+// Phiên cũ đang tắt dần (trOld): trình duyệt chỉ cho MỘT phiên nghe mỗi lúc. Nếu bật phiên mới khi phiên cũ chưa tắt hẳn
+// thì phiên mới bị hủy ngầm, nên micro chỉ chạy được lần đầu. Vì vậy: dừng bằng stop() (tắt gọn, Safari/Chrome đều ổn),
+// nút micro tắt ngay trên màn hình, kết quả muộn bị bỏ qua; lần bấm sau chờ phiên cũ tắt hẳn (tối đa ~1,5 giây) rồi mới bật.
+let trOld = null, trWait = null;
+function trOldDone(rec){ if (trOld !== rec) return; trOld = null; const w = trWait; trWait = null; if (w) w(); }
+function trMicStop(){
   const rec = trRec; trRec = null; trMicUi(false);
   if (!rec) return;
-  rec.onresult = rec.onerror = rec.onend = null;
-  try { rec.abort(); } catch(e){ try { rec.stop(); } catch(e2){} }
+  if (rec === "wait"){ trWait = null; return; }
+  trOld = rec; rec.onresult = rec.onerror = null;
+  rec.onend = () => trOldDone(rec);
+  try { rec.stop(); } catch(e){ trOld = null; return; }
+  setTimeout(() => { if (trOld === rec){ try { rec.abort(); } catch(e){} } }, 800); // máy chậm: buộc tắt
+  setTimeout(() => trOldDone(rec), 1500); // không thấy báo tắt: coi như đã tắt
 }
 $("tr-mic").onclick = () => {
   if (trRec) return trMicStop();
@@ -2762,15 +2771,27 @@ $("tr-mic").onclick = () => {
     h.textContent = msg; h.hidden = false; clearTimeout(h.t); h.t = setTimeout(() => h.hidden = true, 15000);
     return;
   }
+  if (trOld){ // phiên trước chưa tắt hẳn: nút sáng ngay, chờ phiên cũ tắt rồi mới bật
+    trMicUi(true); trRec = "wait";
+    trWait = () => { if (trRec === "wait"){ trRec = null; trMicStart(); } };
+    return;
+  }
+  trMicStart();
+};
+function trMicStart(){
   const rec = new SR(), base = $("tr-in").value.replace(/\s+$/, ""), lang = $("tr-miclang").value, sep = base && !/^zh/.test(lang) ? " " : "";
+  let heard = false;
   rec.lang = lang; rec.interimResults = true; rec.continuous = true;
-  rec.onresult = e => { if (trRec !== rec) return; let txt = ""; for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + (/^zh/.test(lang) ? "" : " ");
+  rec.onresult = e => { if (trRec !== rec) return; heard = true; let txt = ""; for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + (/^zh/.test(lang) ? "" : " ");
     $("tr-in").value = (base + sep + txt.trim()).slice(0, TR_MAX); $("tr-in").dispatchEvent(new Event("input")); };
-  rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") toast(tr("Hãy cho phép web dùng micro trong cài đặt trình duyệt", "Allow microphone access in your browser settings")); else if (e.error !== "aborted" && e.error !== "no-speech") toast(tr("Không nghe rõ, thử lại nhé", "Couldn't hear that, please try again")); };
+  rec.onerror = e => { if (trRec !== rec) return;
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") toast(tr("Hãy cho phép web dùng micro trong cài đặt trình duyệt", "Allow microphone access in your browser settings"));
+    else if (e.error === "no-speech" || (e.error === "aborted" && !heard)) toast(tr("Chưa nghe thấy gì, bấm micro để nói lại nhé", "Didn't hear anything, tap the mic to try again"));
+    else if (e.error !== "aborted") toast(tr("Không nghe rõ, thử lại nhé", "Couldn't hear that, please try again")); };
   rec.onend = () => { if (trRec === rec){ trRec = null; trMicUi(false); } };
   try { rec.start(); trRec = rec; trMicUi(true); toast(tr("Đang nghe… bấm micro lần nữa để dừng", "Listening… tap the mic again to stop")); }
-  catch(e){ trRec = null; trMicUi(false); toast(tr("Chưa bật được micro", "Couldn't start the microphone")); }
-};
+  catch(e){ trRec = null; trMicUi(false); try { rec.abort(); } catch(e2){} toast(tr("Chưa bật được micro, bấm lại nhé", "Couldn't start the microphone, tap again")); }
+}
 
 async function trGo(auto){
   let text = $("tr-in").value.slice(0, TR_MAX).trim(), fromPy = null;
